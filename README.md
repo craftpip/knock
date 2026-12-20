@@ -1,0 +1,93 @@
+# Knock
+
+One sign-in for all the panels in your home lab. You ask to sign in, your own bot sends you a one-time code on Telegram, Matrix or ntfy, and you are in. No passwords to keep for each panel.
+
+**[Website](https://craftpip.github.io/knock/)** · [Install](#install) · [Protocol](PROTOCOL.md) · [Login page guide](LOGIN.md)
+
+Knock works in the spirit of OAuth, but has **no page of its own**: each panel shows its own login and asks Knock behind the scenes. Plain Python, one file, no dependencies.
+
+**Is it for you?** A panel has to speak Knock's [five calls](PROTOCOL.md), so it suits panels you write or can change. It doesn't put a login in front of other software by itself.
+
+## Install
+
+On a Linux machine that is always on, with Python 3.9 or newer and systemd:
+
+```sh
+git clone https://github.com/craftpip/knock.git
+cd knock && ./install.sh
+~/.local/bin/knock channel add Telegram    # or Matrix, ntfy, any command
+~/.local/bin/knock app add "My panel"      # prints the panel's key, once
+```
+
+It runs on port 8340 as a user service. To keep it running while you are logged out: `sudo loginctl enable-linger $USER`.
+
+The calls, for anyone connecting an app: **[PROTOCOL.md](PROTOCOL.md)**. How to build an app's login page: [LOGIN.md](LOGIN.md).
+
+## What an app does
+
+1. On each request, ask `/check`. Anything but `200`, or no answer, means no. Remember a yes for at most 20 seconds.
+2. Signed out: show your own login, built as [LOGIN.md](LOGIN.md) recommends. Its button calls your server, which calls `/send`. Keep `request` in the page.
+3. The user types the code; your server calls `/verify` and sets the cookie:
+   `Set-Cookie: <cookie>=<token>; Path=/; Max-Age=<max_age>; HttpOnly; SameSite=Strict`
+4. Refuse changes whose `Origin` is not your own: pages on other ports send the same cookie.
+
+Browsers share cookies between ports of one host, so signing in to one app at `192.168.1.10` signs in to all of them. An app on another host or name can use Knock too, but gets its own sign-in.
+
+Example: [Termy](https://github.com/craftpip/termy), in `auth.js` and `ui/signin.js`.
+
+## Settings
+
+`~/.config/knock/config.json`, read again on every request (except `host` and `port`):
+
+| Key | What it is |
+|---|---|
+| `channels` | The messengers that can send codes (below). The first is the default. |
+| `apps` | Registered apps, with a hash of each key |
+| `trust` | Other sign-ins to accept: name → address that answers 200 only to signed-in browsers |
+| `days` | A browser is signed out after this long without use |
+
+### Messengers
+
+`knock channel add NAME` asks for the details, sends a test message, and saves only if that was sent. `NAME` is what users read in "NAME sent you a code". Or write it into `channels` yourself:
+
+```json
+"channels": {
+  "Telegram": { "type": "telegram", "token": "123:ABC", "chat": "987654" },
+  "Matrix":   { "type": "matrix", "server": "https://matrix.org", "token": "…", "room": "!abc:matrix.org" },
+  "Phone":    { "type": "ntfy", "server": "https://ntfy.sh", "topic": "a-long-random-name", "token": "only if the topic needs one" },
+  "My bot":   { "type": "command", "command": ["/usr/local/bin/my-bot", "send"] }
+}
+```
+
+- **Telegram:** make a bot with @BotFather and copy its token. The setup finds the chat ID after you write to the bot. If the bot has a webhook, enter the ID yourself.
+- **Matrix:** use a separate account for sending, and invite it to a room with you. Knock doesn't encrypt, so make the room without encryption.
+- **ntfy:** anyone who knows the topic can read the codes, and so sign in. Let the setup make a random one, or use a protected topic on your own server.
+- **Command:** for any other messenger. It gets the message on stdin; exit code 0 within 45 seconds means sent. `type` may be left out.
+
+The file holds these tokens: keep it at mode 600 and out of any repo.
+
+## Commands
+
+    knock app add NAME     register an app; prints its key once
+    knock app remove NAME
+    knock apps
+    knock channel add NAME       set up a messenger
+    knock channel default NAME   use it unless an app asks for another
+    knock channel remove NAME
+    knock channels
+    knock code             a spare code, for when the messenger is down
+    knock devices          signed-in browsers
+    knock signout [ID]     sign out one, or all
+    knock test [CHANNEL]   send a test message
+
+## Limits
+
+- Codes: 6 digits, 2 minutes, one use, 5 tries, only for the app and request that asked. One per 20 seconds, 5 per 15 minutes, for all apps together.
+- Spare codes: 8 digits, 10 minutes, one use, no `request` needed.
+- Anything that can read the chat can read the code, including the bot's own account.
+- Every service on the host gets the cookie, so only run services there that you trust.
+- Plain HTTP, home network and WireGuard only. Don't publish it as it is.
+
+## Work on it
+
+`python3 test.py` runs the tests. `./deploy.sh HOST:/FOLDER` copies it to another machine over SSH, installs it and restarts the user service `knock`. Sessions are kept in `~/.local/state/knock/state.json`, as hashes.

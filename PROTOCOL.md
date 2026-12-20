@@ -1,0 +1,149 @@
+# The Knock protocol
+
+How an app signs its users in through Knock. Any language will do: it is five HTTP calls with JSON. For the page itself, see [LOGIN.md](LOGIN.md).
+
+## Who does what
+
+| Part | Role |
+|---|---|
+| **Browser** | Shows the app's login. Never talks to Knock. |
+| **App server** | Holds the app key, makes every call below, sets the cookie. |
+| **Knock** | Makes and checks codes, keeps sessions, chooses the messenger. |
+| **Messenger** | Brings the code to the user: Telegram, Matrix, ntfy or any command. Set up in Knock; apps only see its name. |
+
+```
+Browser            App server               Knock            Messenger
+   │ send me a code    │                       │                  │
+   ├──────────────────►│ POST /send            │                  │
+   │                   ├──────────────────────►│ "Your code is …" │
+   │                   │                       ├─────────────────►│ ──► user
+   │     request       │ request, channel      │                  │
+   │◄──────────────────┤◄──────────────────────┤                  │
+   │ request + code    │                       │                  │
+   ├──────────────────►│ POST /verify          │                  │
+   │                   ├──────────────────────►│                  │
+   │    Set-Cookie     │ token                 │                  │
+   │◄──────────────────┤◄──────────────────────┤                  │
+   │ any page + cookie │ GET /check            │                  │
+   ├──────────────────►├──────────────────────►│                  │
+   │     the page      │ 200                   │                  │
+   │◄──────────────────┤◄──────────────────────┤                  │
+```
+
+## Rules for every call
+
+- Register the app once with `knock app add NAME`. Send the key it prints with each call: `Authorization: Bearer <key>`. Keep it on the server.
+- `POST` bodies are JSON objects of at most 4096 bytes, with a `Content-Length`. Answers are JSON.
+- An error is `{"error": "text"}`, written to be shown to the user.
+- Knock answers only private network addresses, over plain HTTP. Don't put it on the internet.
+- Ignore fields you don't know: more may be added.
+
+## POST /send
+
+Sends a code to the user.
+
+```json
+{ "agent": "Mozilla/5.0 …", "address": "10.0.0.9", "channel": "Telegram" }
+```
+
+| Field | |
+|---|---|
+| `agent` | The browser's `User-Agent`. The message names the device. |
+| `address` | The browser's IP address, also named in the message. |
+| `channel` | Optional: a name from `/info`. Without it, Knock uses its default. |
+
+`200`:
+
+```json
+{ "request": "q1w2e3…", "channel": "Telegram", "seconds": 120 }
+```
+
+Only this `request`, from this app, can use the code. Give it to the page. The answer comes once the messenger has taken the message, so allow 60 seconds.
+
+## POST /verify
+
+Checks a code and starts a session.
+
+```json
+{ "request": "q1w2e3…", "code": "123456", "agent": "Mozilla/5.0 …", "address": "10.0.0.9" }
+```
+
+`200`:
+
+```json
+{ "token": "…", "cookie": "knock", "max_age": 2592000 }
+```
+
+Set it in the browser, and keep the token nowhere else:
+
+    Set-Cookie: <cookie>=<token>; Path=/; Max-Age=<max_age>; HttpOnly; SameSite=Strict
+
+`401` means the code is wrong, used or expired. An 8-digit spare code, made with `knock code`, needs no `request`.
+
+## GET /check
+
+Is this browser signed in? Pass on its `Cookie` header, and its IP address as `X-Forwarded-For`.
+
+`200` is yes:
+
+```json
+{ "by": "code", "device": "Chrome on Android" }
+```
+
+`by` is `code`, or the name of another sign-in that Knock trusts; `device` is then `null`. `401` is no. **Treat everything else, and no answer, as no.** You may remember a yes for up to 20 seconds.
+
+## POST /signout
+
+Pass on the browser's `Cookie` header. The body is `{}` for this browser, or `{"all": true}` for every browser. `200` gives `{"signed_out": 1}`; `401` means there was no code session to end.
+
+## GET /info
+
+```json
+{ "app": "My panel", "channels": ["Telegram", "Phone"], "cookie": "knock", "max_age": 2592000 }
+```
+
+The first channel is the default. `GET /health` answers `{"ok": true}` and needs no key.
+
+## Statuses
+
+| Status | Meaning | What the app does |
+|---|---|---|
+| `400` | malformed call, or no such channel | fix the call |
+| `401` | not signed in, or a bad code | show the login, or the error |
+| `403` | unknown app key, or not a private address | log it; tell the user `502` |
+| `404` | no such call | fix the call |
+| `429` | too many codes | show the error |
+| `500` | a fault in Knock | treat as no |
+| `502` | the messenger could not send | show the error; offer another channel or a spare code |
+
+## Limits
+
+| | |
+|---|---|
+| Code | 6 digits, 2 minutes, one use, 5 tries |
+| Spare code | 8 digits, 10 minutes, one use, 5 tries |
+| Sending | one per 20 seconds and 5 per 15 minutes, for all apps together |
+| Session | ends after 30 days without use (`days` in Knock's config) |
+
+## What an app must do
+
+1. Keep the key and the token out of pages, answers, logs and repos.
+2. Let nobody in without a `200` from `/check`.
+3. Refuse changes whose `Origin` is not its own. Browsers share cookies between ports of one host, so other apps' pages send the same cookie.
+4. Take `agent` and `address` from the connection, not from what the page claims.
+
+## Try it
+
+With `knock app add Test`, and its key in `KEY`:
+
+```sh
+K=http://127.0.0.1:8340
+curl -H "Authorization: Bearer $KEY" $K/info
+curl -H "Authorization: Bearer $KEY" -d '{"agent": "curl", "address": "127.0.0.1"}' $K/send
+curl -H "Authorization: Bearer $KEY" -d '{"request": "…", "code": "…"}' $K/verify
+curl -H "Authorization: Bearer $KEY" -H "Cookie: knock=…" $K/check
+```
+
+## Adding a messenger
+
+Knock's owner does this, not the app: `knock channel add NAME`, or by hand in Knock's config file. See [Messengers](README.md#messengers).

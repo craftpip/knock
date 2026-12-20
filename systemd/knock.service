@@ -1,0 +1,13 @@
+[Unit]
+Description=Knock - one sign-in for all panels, with codes from a messaging bot
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 @DIR@/knock.py serve
+Environment=PYTHONUNBUFFERED=1
+Restart=always
+RestartSec=3
+MemoryMax=600M
+
+[Install]
+WantedBy=default.target
