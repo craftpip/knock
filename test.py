@@ -173,8 +173,12 @@ class Test(unittest.TestCase):
         self.assertTrue(run("channel", "remove", "Phone").returncode)
 
     def test_finds_telegram_chat(self):
-        with unittest.mock.patch("builtins.input", side_effect=["", "yes"]):
+        with unittest.mock.patch("builtins.input", side_effect=["no", "", "yes"]):
             self.assertEqual(knock.find_chat({"server": CHAT, "token": "T"}), "77")
+        Messenger.got.clear()
+        with unittest.mock.patch("builtins.input", side_effect=["yes", "55"]):  # a bot in use is never read from
+            self.assertEqual(knock.find_chat({"server": CHAT, "token": "T"}), "55")
+        self.assertEqual(Messenger.got, [])
 
 
 unittest.main()

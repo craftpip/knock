@@ -216,7 +216,12 @@ def ask(question, default=None, secret=False):
 
 
 def find_chat(c):
-    """The private chat that last wrote to this Telegram bot."""
+    """The private chat that last wrote to this Telegram bot. Telegram lets only one program read a bot's messages,
+    so this never reads from a bot that is in use: that would interrupt it. Sending disturbs nobody."""
+    if ask("Does another program already use this bot, such as an agent? yes/no").lower() not in ("n", "no"):
+        print("Then Knock won't read its messages, so it isn't interrupted. In a private chat the chat ID is your\n"
+              "Telegram user ID, a number; the settings or log of the program that uses the bot often show it.")
+        return ask("Chat ID")
     input("Send your bot any message in Telegram, then press Enter here. ")
     try:
         chats = [u["message"]["chat"] for u in telegram(c, "getUpdates", {})["result"] if "message" in u]

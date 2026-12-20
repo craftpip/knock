@@ -64,7 +64,7 @@ Example: [Termy](https://github.com/craftpip/termy), in `auth.js` and `ui/signin
 }
 ```
 
-- **Telegram:** make a bot with @BotFather and copy its token. The setup finds the chat ID after you write to the bot. If the bot has a webhook, enter the ID yourself.
+- **Telegram:** use a bot you already have, or make one with @BotFather, and copy its token. Knock only sends with it, which doesn't disturb an agent that uses the same bot. For a new bot, the setup can find the chat ID after you write to it. For a bot already in use, enter the ID yourself: in a private chat it is your Telegram user ID.
 - **Matrix:** use a separate account for sending, and invite it to a room with you. Knock doesn't encrypt, so make the room without encryption.
 - **ntfy:** anyone who knows the topic can read the codes, and so sign in. Let the setup make a random one, or use a protected topic on your own server.
 - **Command:** for any other messenger. It gets the message on stdin; exit code 0 within 45 seconds means sent. `type` may be left out.
