@@ -49,7 +49,8 @@ Example: [Termy](https://github.com/craftpip/termy), in `auth.js` and `ui/signin
 | `apps` | Registered apps, with a hash of each key |
 | `trust` | Other sign-ins to accept: name → address that answers 200 only to signed-in browsers |
 | `message` | What the bot sends: any text with `{code}` in it, and `{app}` or `{minutes}` if you like. Without `{code}`, Knock uses its own text. |
-| `days` | A browser is signed out after this long without use |
+| `days` | A browser is signed out after this long without use, and after 90 days in any case |
+| `host` | Where Knock listens: `127.0.0.1`, only for apps on the same machine. For apps on other machines or in containers use an address they can reach, and let only those through the firewall: calls are plain HTTP. |
 
 ### Messengers
 
@@ -68,6 +69,19 @@ Example: [Termy](https://github.com/craftpip/termy), in `auth.js` and `ui/signin
 - **Matrix:** use a separate account for sending, and invite it to a room with you. Knock doesn't encrypt, so make the room without encryption.
 - **ntfy:** anyone who knows the topic can read the codes, and so sign in. Let the setup make a random one, or use a protected topic on your own server.
 - **Command:** for any other messenger. It gets the message on stdin; exit code 0 within 45 seconds means sent. `type` may be left out.
+
+#### Use the bot of an agent you already have
+
+Ask your coding agent, on the machine Knock runs on:
+
+> Add a messenger to Knock. Use the Telegram bot from my Hermes profile NAME. Follow https://github.com/craftpip/knock#messengers
+
+For the agent: add one entry to `channels` in Knock's config, leave the other agent's files as they are, never print a token, and finish with `knock test NAME`.
+
+- **Hermes:** `"command": ["/full/path/to/hermes", "-p", "PROFILE", "send", "-q", "-t", "telegram"]`. It sends to the profile's home channel and no token is copied; leave out `-p PROFILE` for the default profile. `matrix` and its other platforms work the same way.
+- **OpenClaw:** a `telegram` entry. `token` is `channels.telegram.botToken` in `~/.openclaw/openclaw.json`, or the bot's own entry under `accounts`; `chat` is your Telegram user ID, often listed in `allowFrom`.
+
+Only send codes to a private chat: everyone in a group could read them.
 
 The file holds these tokens: keep it at mode 600 and out of any repo.
 
@@ -88,6 +102,8 @@ The file holds these tokens: keep it at mode 600 and out of any repo.
 ## Limits
 
 - Codes: 6 digits, 2 minutes, one use, 5 tries, only for the app and request that asked. One per 20 seconds, 5 per 15 minutes, for all apps together.
+- 20 wrong codes in a day, from everyone together, pause codes. A spare code still works.
+- A sign-in ends after 90 days, however often it is used.
 - Spare codes: 8 digits, 10 minutes, one use, no `request` needed.
 - Anything that can read the chat can read the code, including the bot's own account.
 - Every service on the host gets the cookie, so only run services there that you trust.

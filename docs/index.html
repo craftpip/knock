@@ -4,77 +4,96 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Knock: one login for your home lab</title>
-<meta name="description" content="One login for all the apps in your home lab. Your own bot sends you a one-time code, so there are no passwords to remember.">
-<meta property="og:title" content="Knock"><meta property="og:description" content="One login for all the apps in your home lab, with one-time codes from your own bot.">
+<meta name="description" content="One login for every app in your home lab. Your own bot messages you a one-time code, so there are no passwords to remember.">
+<meta property="og:title" content="Knock"><meta property="og:description" content="One login for every app in your home lab, with one-time codes from your own bot.">
 <meta property="og:image" content="https://craftpip.github.io/knock/og.png"><meta property="og:url" content="https://craftpip.github.io/knock/"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg">
 <style>
-:root{color-scheme:light dark;--bg:#fff;--text:#1f2328;--soft:#59636e;--line:#d1d9e0;--code:#f6f8fa;--link:#0969da}
-@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--text:#f0f6fc;--soft:#9198a1;--line:#30363d;--code:#151b23;--link:#4493f8}}
-*{box-sizing:border-box}
-body{max-width:760px;margin:0 auto;padding:32px 20px 64px;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif}
-a{color:var(--link);text-underline-offset:3px}
-header{display:flex;gap:20px;align-items:center;margin-bottom:28px}header b{display:flex;gap:10px;align-items:center;margin-right:auto;font-size:18px}
-h1{margin:0 0 8px;font-size:32px;line-height:1.25;letter-spacing:-.01em}
-h2{margin:44px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line);font-size:22px;line-height:1.3}
-p,ol,ul,table,pre{margin:0 0 16px}ol,ul{padding-left:24px}li{margin:6px 0}.lead{font-size:18px;color:var(--soft)}
-pre{padding:16px;overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--code);line-height:1.6}
-code{font:14px ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}pre code{line-height:1.6}.wrap{white-space:pre-wrap;overflow-wrap:anywhere}:not(pre)>code{padding:2px 6px;border-radius:6px;background:var(--code)}
-i{color:var(--soft);font-style:normal}
-table{width:100%;border-collapse:collapse}th,td{padding:8px 12px 8px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-weight:600;white-space:nowrap}
-footer{margin-top:48px;color:var(--soft);font-size:14px}
-:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+@font-face{font-family:Sora;src:url(font.woff2) format("woff2");font-weight:400 800;font-display:swap}
+:root{color-scheme:light;--ink:#0b0b0b;--paper:#fff;--soft:#4d4d4d;--pale:#ececec}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.6 Sora,system-ui,sans-serif;overflow-x:hidden}
+.in{max-width:1240px;margin:0 auto;padding:0 max(4vw,18px)}a{color:inherit;text-underline-offset:4px;text-decoration-thickness:2px}
+nav{display:flex;gap:4px;align-items:center;padding:20px 0}nav img{display:block;height:44px}nav a{padding:10px 14px;font-weight:600;text-decoration:none;border-radius:99px}nav a:first-child{margin-right:auto;padding:0}nav a+a:hover{background:var(--pale)}
+h1,h2{margin:0;font-weight:800;letter-spacing:-.055em;text-wrap:balance}h1{font-size:clamp(42px,5.9vw,82px);line-height:.98}h2{font-size:clamp(34px,4.6vw,60px);line-height:1.04}h3{margin:0 0 6px;font-size:21px;line-height:1.25;font-weight:800;letter-spacing:-.03em}
+p{margin:0;max-width:50ch;color:var(--soft)}.lead{margin-top:24px;font-size:19px;max-width:38ch}h2+p{margin-top:18px}
+button{font:inherit;color:inherit}button{cursor:pointer}
+.go{display:inline-block;min-height:56px;padding:14px 30px;border:3px solid var(--ink);border-radius:99px;background:var(--ink);color:var(--paper);font-weight:700;text-decoration:none}.go+.go{background:none;color:var(--ink)}.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.two{display:grid;gap:52px;align-items:center}.hero{padding:40px 0 110px}section{padding:0 0 130px}
+.demo{display:grid;justify-items:center;gap:26px}.cells{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;width:100%;max-width:520px}.cells i{display:grid;place-items:center;height:150px;border-radius:99px;background:var(--pale);font:800 clamp(30px,3.4vw,46px)/1 Sora,sans-serif;transition:background .2s}.cells .on{background:var(--ink);color:var(--paper)}
+#say{font-weight:600;color:var(--ink);text-align:center}.try{min-height:48px;padding:8px 24px;border:3px solid var(--ink);border-radius:99px;background:none;font-weight:700}.try:disabled{border-color:#8a8a8a;color:#6b6b6b;cursor:default}.then{max-width:62ch;font-size:19px}
+/* login */
+figure{margin:0}figcaption{margin-top:20px;color:var(--soft);font-size:15px;text-align:center}
+.win{border:1px solid #b9bdc4;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 24px 60px #0000002e;font:15px/1.45 system-ui,"Segoe UI",Roboto,Arial,sans-serif;color:#1f2937}.top{display:flex;gap:8px;align-items:center;padding:11px 14px;background:#dfe2e7}.top i{width:12px;height:12px;border-radius:50%;background:#a9aeb7}.top span{flex:1;margin-left:10px;padding:5px 14px;border-radius:6px;background:#fff;color:#4b5563;font-size:14px}
+.site{padding:44px 20px;background:#4c3d66 url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20600%20500%22%20preserveAspectRatio%3D%22xMidYMax%20slice%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%2327436b%22/%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23b5718a%22/%3E%3Cstop%20offset%3D%22.8%22%20stop-color%3D%22%23f6b27a%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20fill%3D%22url%28%23a%29%22%20d%3D%22M0%200h600v500H0z%22/%3E%3Ccircle%20cx%3D%22455%22%20cy%3D%22285%22%20r%3D%2238%22%20fill%3D%22%23ffe3b0%22/%3E%3Cpath%20fill%3D%22%238a5a7c%22%20d%3D%22M0%20350l95-85%2070%2055%20110-120%20105%20115%2075-55%20145%20100v140H0z%22/%3E%3Cpath%20fill%3D%22%234c3d66%22%20d%3D%22M0%20400l130-70%20120%2060%20130-75%20220%2095v90H0z%22/%3E%3Cpath%20fill%3D%22%23231f3d%22%20d%3D%22M0%20450q150-60%20300-20t300-15v85H0z%22/%3E%3C/svg%3E") center bottom/cover}.card{display:grid;gap:10px;max-width:310px;margin:auto;padding:28px 26px;border-radius:16px;background:#fff;box-shadow:0 16px 40px #0005}.card b{display:flex;gap:10px;align-items:center;justify-content:center;margin-bottom:10px;font-size:22px;font-weight:650;color:#231f3d}.card b::before{content:"";width:26px;height:26px;border-radius:8px;background:linear-gradient(#f6b27a 55%,#8a4a72 55%)}.card span{padding:11px 14px;border-radius:10px;background:#f1f0f5;color:#67637a}.card em{padding:11px;border-radius:10px;background:#e2dfec;color:#231f3d;font-style:normal;font-weight:600;text-align:center}.card small{text-align:center;color:#67637a}.card .new{background:#8a3f6b;color:#fff}
+pre{margin:26px 0 0;padding:24px 28px;overflow-x:auto;border-radius:30px;background:var(--pale);font:15px/1.9 ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}pre.wrap{white-space:pre-wrap;overflow-wrap:anywhere}code{font:600 .92em ui-monospace,Menlo,Consolas,monospace}
+dl{margin:30px 0 0}dl div{padding:18px 0;border-top:3px solid var(--ink)}dt{font-size:21px;font-weight:800;letter-spacing:-.03em}dd{margin:2px 0 0;color:var(--soft);max-width:46ch}.steps{display:grid;gap:64px}.steps h2{display:flex;gap:16px;align-items:center;font-size:clamp(27px,3.1vw,40px)}.steps h2 i{flex:none;display:grid;place-items:center;width:46px;height:74px;border-radius:23px;background:var(--ink);color:var(--paper);font-size:27px;font-style:normal;letter-spacing:0}.show{display:grid;align-items:center;margin-top:28px}.steps .win{width:100%;max-width:470px}.show b{display:block;margin:0 0 8px 28px;font-size:15px}.msg{width:fit-content;padding:24px 32px;border-radius:38px 38px 38px 8px;background:var(--ink);color:var(--paper);font-size:clamp(18px,1.5vw,20px);line-height:1.4;font-weight:600}
+
+.dark{background:var(--ink);color:var(--paper);padding:110px 0}.dark p{color:#c9c9c9}.dark pre{background:#222;color:#fff}.dark pre i{color:#ababab;font-style:normal}.facts{display:grid;gap:34px;margin-top:64px}.dark :focus-visible{outline-color:#fff}
+footer.in{padding-top:36px;padding-bottom:48px;color:var(--soft)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+figcaption,#say,.msg{text-wrap:balance}
+@media(max-width:619px){.wide{display:none}body{font-size:16px}nav{padding:14px 0}nav img{height:36px}nav a{padding:10px}nav a:last-child{margin-right:-10px}
+h1{font-size:clamp(36px,11vw,46px);line-height:1}h2{font-size:30px}.lead{margin-top:16px;font-size:17px}h2+p{margin-top:12px}.two{gap:34px}.hero{padding:22px 0 64px}section{padding-bottom:76px}
+.acts{flex-wrap:nowrap;gap:10px;margin-top:22px}.go{flex:1;min-height:52px;padding:11px 0;font-size:15px;text-align:center}
+.demo{gap:16px}.cells{gap:7px}.cells i{height:84px;font-size:27px}.try{font-size:15px}.then{font-size:17px}
+.win{box-shadow:0 10px 26px #00000024}.site{padding:26px 18px}.card{padding:22px 20px}.top{padding:9px 12px}.steps{gap:48px}.steps h2{gap:12px;font-size:26px}.steps h2 i{width:36px;height:56px;border-radius:18px;font-size:21px}.show{margin-top:20px}.show b{margin-left:20px}.msg{padding:18px 22px;border-radius:28px 28px 28px 7px;font-size:17px}
+dl{margin-top:22px}dl div{padding:13px 0;border-top-width:2px}dt{font-size:18px}
+pre{margin-top:18px;padding:18px;border-radius:22px;font-size:12.5px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}pre i{display:none}
+.dark{padding:64px 0}.facts{gap:22px;margin-top:40px}.facts h3{font-size:18px;margin-bottom:2px}footer.in{padding-top:26px;padding-bottom:34px;font-size:14px}}
+@media(min-width:960px){.steps{grid-template-columns:1fr 1fr;gap:70px}.show{min-height:190px}.two{grid-template-columns:1.1fr 1fr;gap:70px}
+.then{grid-column:1/-1}.facts{grid-template-columns:repeat(4,1fr);gap:36px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<header><b><img src="icon.svg" width="32" height="32" alt="">Knock</b><a href="#install">Install</a><a href="https://github.com/craftpip/knock">GitHub</a></header>
+<div class="in">
+<nav><a href="./"><img src="logo.svg" alt="knock"></a><a href="#messengers" class="wide">Messengers</a><a href="#install">Install</a><a href="https://github.com/craftpip/knock">GitHub</a></nav>
 <main>
-<h1>One login for all your home lab apps</h1>
-<p class="lead">Your own bot sends you a one-time code. You type it in, and you are in. No passwords to remember, and your apps stay locked to everyone else.</p>
-
-<h2 id="install">Install</h2>
-<p>On a Linux machine that is always on, with Python 3.9 or newer and systemd. No other dependencies.</p>
-<pre tabindex="0"><code>git clone https://github.com/craftpip/knock.git
+<div class="two hero">
+  <div><h1>Your bot sends you an OTP to log in</h1><p class="lead">Knock gives every app in your home lab the same login. Your own bot messages you a one-time code on Telegram, Matrix or ntfy. Type it in, and there’s no password to remember.</p><div class="acts"><a class="go" href="#install">Install Knock</a><a class="go" href="https://github.com/craftpip/knock">View the code</a></div></div>
+  <div class="demo"><div class="cells" id="cells" aria-hidden="true"><i class="on">4</i><i class="on">8</i><i class="on">2</i><i class="on">9</i><i class="on">1</i><i class="on">3</i></div><p id="say" role="status">Your bot: “Knock knock! Your Photos code is 482913”</p><button class="try" id="try">Try it: send a new code</button></div>
+</div>
+<section class="steps" aria-label="The two steps">
+  <div><h2><i>1</i>You request a code</h2><p>Press the button on your app’s login page.</p><div class="show"><div class="win" role="img" aria-label="The Send me a code button on the login page of the Photos app"><div class="top"><i></i><i></i><i></i><span>photos.home</span></div><div class="site"><div class="card"><em class="new">Send me a code</em></div></div></div></div></div>
+  <div><h2><i>2</i>You get the code</h2><p>Your bot sends it to you on Telegram, Matrix, ntfy or <a href="#messengers">another messenger</a>.</p><div class="show"><div><b>Your bot</b><div class="msg">Knock knock! Your Photos code is 482913</div></div></div></div>
+<p class="then">Type it in and you’re logged in. The code works once, for 2 minutes, and opens every Knock app on the same host.</p>
+</section>
+<section class="two">
+  <div><h2>It stays next to the login you already have</h2><p>Knock adds one more button to your app’s login page. The existing login stays, and still works if Knock is down. An app needs five HTTP calls to support it, so it suits apps you write or can change.</p>
+  <pre class="wrap" tabindex="0">Add Knock to this app as an extra login option, next to the existing login. Follow https://github.com/craftpip/knock/blob/main/LOGIN.md</pre><p style="margin-top:16px">Paste that to your coding agent, or read the <a href="https://github.com/craftpip/knock/blob/main/PROTOCOL.md">protocol</a> and the <a href="https://github.com/craftpip/knock/blob/main/LOGIN.md">login page guide</a>.</p></div>
+  <figure><div class="win" role="img" aria-label="A browser window showing the login page of an app called Photos: username, password and a Log in button, and below them the new button Send me a code"><div class="top"><i></i><i></i><i></i><span>photos.home</span></div>
+  <div class="site"><div class="card"><b>Photos</b><span>Username</span><span>Password</span><em>Log in</em><small>or</small><em class="new">Send me a code</em></div></div></div>
+  <figcaption>Your app, with one new button: “Send me a code”</figcaption></figure>
+</section>
+<section class="two" id="messengers">
+  <div><h2>Where your OTP arrives</h2><p>In the messenger you choose. These work with Knock, and this is what each one needs:</p><dl><div><dt>Telegram</dt><dd>A bot’s token and your chat ID.</dd></div><div><dt>Matrix</dt><dd>A homeserver, an access token for the sending account, and a room ID.</dd></div><div><dt>ntfy</dt><dd>A topic, on ntfy.sh or your own server.</dd></div><div><dt>Anything else</dt><dd>Any command that can send a message, such as your own bot’s script. It gets the text on stdin.</dd></div></dl></div>
+  <div><h3>How to add a messenger</h3><p>Already have a bot in Hermes or OpenClaw? Ask your coding agent to use it:</p>
+  <pre class="wrap" tabindex="0">Add a messenger to Knock. Use the Telegram bot from my Hermes profile. Follow https://github.com/craftpip/knock#messengers</pre>
+  <p style="margin-top:16px">For OpenClaw, say “my OpenClaw profile” instead. Knock only sends with the bot, so your agent keeps working as before.</p>
+  <h3 style="margin-top:34px">No agent?</h3><p>Run this on your server. It asks for the details and sends you a test message.</p>
+  <pre class="wrap" tabindex="0">knock channel add Telegram</pre></div>
+</section>
+</main>
+</div>
+<div class="dark" id="install"><div class="in"><h2>Install</h2><p>On one Linux machine that is always on, with Python 3.9 or newer and systemd. Nothing else to install.</p>
+<pre tabindex="0">git clone https://github.com/craftpip/knock.git
 cd knock &amp;&amp; ./install.sh
 ~/.local/bin/knock channel add Telegram   <i># set up your messenger</i>
-~/.local/bin/knock app add "My app"       <i># prints the app's key, once</i></code></pre>
-
-<h2>How it works</h2>
-<ol>
-<li>You open an app. It shows its own login page, and you press <b>Send me a code</b>.</li>
-<li>Your bot messages you: <code>Knock knock! Your Media code is 482913</code></li>
-<li>You type the code. You stay signed in until 30 days without use.</li>
-</ol>
-<p>Each code works once, for 2 minutes, and only for the app that asked. Signing in also opens your other Knock apps on the same host. Signing out of one leaves the others signed in.</p>
-
-<h2>Messengers</h2>
-<table>
-<tr><th scope="row">Telegram</th><td>A new bot, or one you already use. Knock only sends, so your agent isn’t disturbed.</td></tr>
-<tr><th scope="row">Matrix</th><td>Any homeserver, with a separate account for sending.</td></tr>
-<tr><th scope="row">ntfy</th><td>ntfy.sh or your own server.</td></tr>
-<tr><th scope="row">Your own bot</th><td>Any command that takes a message on stdin.</td></tr>
-</table>
-<p>The settings are in <code>~/.config/knock/config.json</code>, including the text of the message.</p>
-
-<h2>Connect an app</h2>
-<p>An app has to support Knock: five HTTP calls with JSON, in any language. It suits apps you write or can change. It doesn’t put a login in front of other software by itself.</p>
-<p>If the app already has a login, Knock goes <b>next to it as another option</b>. The existing login stays. You can have a coding agent add it:</p>
-<pre class="wrap" tabindex="0"><code>Add Knock to this app as an extra login option, next to the existing login.
-Don't remove or change the existing login. Follow
-https://github.com/craftpip/knock/blob/main/LOGIN.md and
-https://github.com/craftpip/knock/blob/main/PROTOCOL.md</code></pre>
-<ul>
-<li><a href="https://github.com/craftpip/knock/blob/main/PROTOCOL.md">Protocol</a>: every call, answer and status.</li>
-<li><a href="https://github.com/craftpip/knock/blob/main/LOGIN.md">Login page guide</a>: how to build the app’s login page.</li>
-</ul>
-
-<h2>Security</h2>
-<ul>
-<li>Use it on your home network or VPN only. It speaks plain HTTP, so don’t put it on the internet.</li>
-<li>Whoever can read the bot’s messages can sign in. Protect that chat.</li>
-<li>If the messenger is down, run <code>knock code</code> on the server for a spare code.</li>
-</ul>
-</main>
-<footer>Open source, MIT licence. <a href="https://github.com/craftpip/knock">github.com/craftpip/knock</a></footer>
+~/.local/bin/knock app add "My app"       <i># prints the app's key, once</i></pre>
+<div class="facts"><div><h3>Keep it at home</h3><p>It is for your home network or VPN, over plain HTTP. Don’t put it on the internet.</p></div><div><h3>Protect your chat</h3><p>Whoever can read the bot’s messages can sign in.</p></div><div><h3>Guessing stops</h3><p>After 20 wrong codes in a day, codes are paused.</p></div><div><h3>Locked out?</h3><p>Run <code>knock code</code> on the server for a spare code.</p></div></div></div></div>
+<footer class="in">Open source, MIT licence. <a href="https://github.com/craftpip/knock">github.com/craftpip/knock</a></footer>
+<script>
+const $ = (id) => document.getElementById(id), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// the demo: a new code arrives and lands in the six digits
+$('try').onclick = async () => {
+  const cells = [...$('cells').children], code = String(Math.floor(Math.random() * 1e6)).padStart(6, '0');
+  $('try').disabled = true; $('say').textContent = 'Knock knock!';
+  for (const c of cells) { c.textContent = ''; c.className = ''; }
+  await wait(800); $('say').textContent = `Your bot: “Knock knock! Your Photos code is ${code}”`; await wait(600);
+  for (const [i, c] of cells.entries()) { c.textContent = code[i]; c.className = 'on'; await wait(130); }
+  $('try').disabled = false;
+};
+</script>
 </body>
 </html>
