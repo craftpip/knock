@@ -15,7 +15,7 @@ How an app signs its users in through Knock. Any language will do: it is five HT
 Browser            App server               Knock            Messenger
    │ send me a code    │                       │                  │
    ├──────────────────►│ POST /send            │                  │
-   │                   ├──────────────────────►│ "Your code is …" │
+   │                   ├──────────────────────►│ "Your app code…" │
    │                   │                       ├─────────────────►│ ──► user
    │     request       │ request, channel      │                  │
    │◄──────────────────┤◄──────────────────────┤                  │

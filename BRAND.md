@@ -32,4 +32,4 @@ Fredoka 600 for the name and headings, Google Sans Flex for everything else. Bot
 
 ## Voice
 
-Friendly and short, with one knock joke per page at most. Never joke in errors, sign-in messages or security advice: those say plainly what happened and what to do.
+Friendly and short, with one knock joke per page at most. The bot's message opens with "Knock knock!", then gives the app and the code at once: "Your Media code is 482913". Never joke in errors or security advice: those say plainly what happened and what to do.

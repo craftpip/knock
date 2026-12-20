@@ -46,6 +46,7 @@ COOKIE = "knock"
 CODE_SECONDS, TRIES = 120, 5
 CODE_GAP, CODES, CODES_WINDOW = 20, 5, 900  # wait between codes; at most this many per window
 SPARE_SECONDS = 600
+HELLO = "Knock knock! Just testing. I'll bring your sign-in codes here."
 MAX_BODY = 4096
 
 
@@ -245,7 +246,7 @@ def add_channel(name):
             value = shlex.split(value)
         if value:
             made[key] = value
-    problem = transmit(made, "Knock will send your sign-in codes here.")
+    problem = transmit(made, HELLO)
     if problem:
         sys.exit(f"The test message was not sent: {problem}. Nothing saved.")
     c = config()
@@ -274,8 +275,8 @@ class Codes:
         with self.lock:
             self.open = {k: v for k, v in self.open.items() if v["expires"] > time.time()}
             self.open[request] = entry
-        ok = deliver(channel, f"Your code is {code}\n\nFor {app}, asked by {device} at {address}. It works for "
-                              f"{CODE_SECONDS // 60} minutes. If this was not you, ignore it and share it with no one.")
+        ok = deliver(channel, f"Knock knock! Your {app} code is {code}\n\nYou have {CODE_SECONDS // 60} minutes to use it. "
+                              f"The request came from {device} at {address}. Wasn't you? Ignore this, and don't share the code with anyone.")
         with self.lock:
             if not ok:
                 self.open.pop(request, None)
@@ -524,7 +525,7 @@ def main(args):
         name = args[1] if len(args) > 1 else next(iter(config()["channels"]), "")
         if name not in config()["channels"]:
             sys.exit("No such channel: knock channels")
-        ok = deliver(name, "Knock will send your sign-in codes here.")
+        ok = deliver(name, HELLO)
         print("Sent." if ok else "Not sent.")
         return sys.exit(0 if ok else 1)
     print(__doc__.strip())

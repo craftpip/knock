@@ -67,7 +67,7 @@ class Test(unittest.TestCase):
     def test_sign_in_counts_for_every_app(self):
         self.assertEqual(call("/check")[0], 401)
         request, code = self.ask()
-        for text in ("first", "Chrome on Android", "10.0.0.9"): self.assertIn(text, BOX.read_text())
+        for text in (f"Your first code is {code}", "Chrome on Android", "10.0.0.9"): self.assertIn(text, BOX.read_text())
         self.assertEqual(self.verify(code, request, key="second")[0], 401)  # only for the app that asked
         status, j = self.verify(code, request)
         self.assertEqual(status, 200); cookie = f"{j['cookie']}={j['token']}"
