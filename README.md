@@ -1,6 +1,6 @@
 <h1><picture><source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg"><img src="docs/logo.svg" height="72" alt="Knock"></picture></h1>
 
-**Knock knock. It's your code.**
+**Your home lab, one knock away.**
 
 Easy login for all the apps in your home lab. You don't have to remember a login for each one: your own bot sends you a one-time code on Telegram, Matrix or ntfy, you type it in, and you are in. Your apps stay locked to everyone else.
 

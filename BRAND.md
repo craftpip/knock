@@ -1,10 +1,14 @@
 # The Knock brand
 
-**The idea:** your bot comes to the door, knocks, and tells you the code. Everything shows that moment. Knock is not an authenticator app: never draw a list of codes or a countdown.
+**The idea:** a fine front door. Your bot knocks with a code, and only you can open. It should feel calm, solid and well made. No cartoons, mascots or jokes.
 
-**The line:** Knock knock. It's your code.
+**The line:** Your home lab, one knock away.
+
+Knock is not an authenticator app: the bot sends each code in a message. Never draw a list of codes or a countdown.
 
 ## Logo
+
+A brass door knocker on a lacquered door.
 
 | File | Use |
 |---|---|
@@ -12,24 +16,29 @@
 | `docs/logo-dark.svg` | on dark backgrounds |
 | `docs/icon.svg` | alone, from 16 px up |
 
-The bot stands in the doorway with its fist up. Don't recolour it, turn it or take the fist away. Leave space around it as wide as the fist. When it moves, it knocks twice, then rests.
+Don't recolour or tilt it, and leave space around it as wide as the knocker's ring.
 
 ## Colours
 
 | Name | Colour | For |
 |---|---|---|
-| Door | `#f4512c` | the door, the icon |
-| Door, dark | `#cf3a17` | buttons and links on white |
-| Bot | `#ffcb3d` | the bot, one bright area per page |
-| Night | `#2a1a2e` | text, dark parts |
-| Blush | `#fff1ec` | cards on white |
+| Lacquer | `#4a101c` | large fields: the top and bottom of a page |
+| Lacquer, light | `#7a1f30` | links and buttons on white |
+| Lacquer, deep | `#2c080f` | code blocks, shadows |
+| Brass | `#d3a654` | the knocker, one main button, thin lines on Lacquer |
+| Ivory | `#f6ede0` | text on Lacquer |
+| Ink | `#2a1216` | text on white |
 
-Text on Door or Bot is Night. White text only on the dark Door.
+Brass is for small things. Never set small text in it on white.
 
 ## Type
 
-Fredoka 600 for the name and headings, Google Sans Flex for everything else. Both are in `docs/`, under the SIL Open Font License.
+Marcellus for the name and headings, always in regular weight; Google Sans Flex for everything else. Both are in `docs/`, under the SIL Open Font License.
+
+## Layout
+
+Plenty of white space, thin lines between things instead of boxes, small corner radii (4 to 6 px).
 
 ## Voice
 
-Friendly and short, with one knock joke per page at most. The bot's message opens with "Knock knock!", then gives the app and the code at once: "Your Media code is 482913". Never joke in errors or security advice: those say plainly what happened and what to do.
+Short, plain and polite. Say what happens and what to do.
