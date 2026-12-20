@@ -122,12 +122,22 @@ def session(token):
     return found
 
 
-def new_session(device, address):
+def new_session(device, address, **more):
     token, now = secrets.token_urlsafe(32), time.time()
     with editing() as data:
         data["sessions"] = {k: s for k, s in data["sessions"].items() if now - s["seen"] <= max_age()}
-        data["sessions"][digest(token)] = {"device": device, "address": address, "created": now, "seen": now}
+        data["sessions"][digest(token)] = {"device": device, "address": address, "created": now, "seen": now, **more}
     return token
+
+
+def leave(token, app):
+    """Sign this browser out of one app; its other apps stay signed in. False if there is no such session."""
+    key = digest(token or "")
+    with editing() as data:
+        found = data["sessions"].get(key)
+        if found and app not in found.setdefault("out", []):
+            found["out"].append(app)
+    return bool(found)
 
 
 def sign_out(match=lambda key: True):
@@ -353,9 +363,11 @@ class Handler(BaseHTTPRequestHandler):
                 pass
         return None
 
-    def who(self):
+    def who(self, app):
         s = session(self.token())
-        if s:
+        if s and app in s.get("out", []):
+            return None  # signed out here; a trusted sign-in must not let the browser straight back in
+        if s and not s.get("guest"):
             return {"by": "code", "device": s["device"]}
         name = self.trusted()
         return {"by": name, "device": None} if name else None
@@ -399,7 +411,7 @@ class Handler(BaseHTTPRequestHandler):
         app = self.app()
         if path == "/info":
             return self.send({"app": app, "channels": list(config()["channels"]), "cookie": COOKIE, "max_age": max_age()})
-        who = self.who()
+        who = self.who(app)
         return self.send(who or {"error": "Sign in first."}, status=200 if who else 401)
 
     def post(self):
@@ -430,11 +442,15 @@ class Handler(BaseHTTPRequestHandler):
             print(f"signed in: {device} at {address}, through {app}", flush=True)
             return self.send({"token": new_session(device, address), "cookie": COOKIE, "max_age": max_age()})
         if self.path == "/signout":
-            token = self.token()
-            if not session(token):
+            who = self.who(app)
+            if not who:
                 raise Problem("Sign in first.", 401)
-            mine = digest(token)
-            return self.send({"signed_out": sign_out() if data.get("all") is True else sign_out(lambda k: k == mine)})
+            gone = sign_out() if data.get("all") is True else 1
+            if leave(session(self.token()) and self.token(), app) or not self.trusted():
+                return self.send({"signed_out": gone})
+            # Let in by a trusted sign-in only: this cookie remembers that the browser left this app.
+            token = new_session(f"signed in by {who['by']}", "-", guest=True, out=[app])
+            return self.send({"signed_out": gone, "token": token, "cookie": COOKIE, "max_age": max_age()})
         raise Problem("Not found.", 404)
 
     @staticmethod
@@ -498,7 +514,8 @@ def main(args):
         return print(f"Removed {name}." if verb == "remove" else f"{name} is now the default.")
     if action == "devices":
         for key, s in sorted(load()["sessions"].items(), key=lambda i: -i[1]["seen"]):
-            print(f"{key[:8]}  {s['device']:<24} {s['address']:<16} last used {time.strftime('%Y-%m-%d %H:%M', time.localtime(s['seen']))}")
+            print(f"{key[:8]}  {s['device']:<24} {s['address']:<16} last used {time.strftime('%Y-%m-%d %H:%M', time.localtime(s['seen']))}"
+                  + (f"  signed out of {', '.join(s['out'])}" if s.get("out") else ""))
         return None
     if action == "signout":
         count = sign_out((lambda k: k.startswith(args[1])) if len(args) > 1 and args[1] else (lambda k: True))

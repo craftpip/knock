@@ -75,6 +75,10 @@ class Test(unittest.TestCase):
         self.assertEqual(self.verify(code, request)[0], 401)  # works once
         self.assertNotIn(j["token"], knock.STATE.read_text())
         self.assertEqual(call("/signout", {}, cookie)[0], 200); self.assertEqual(call("/check", cookie=cookie)[0], 401)
+        self.assertEqual(call("/check", cookie=cookie, key="second")[0], 200)  # signing out of one app leaves the others alone
+        self.assertEqual(call("/signout", {}, cookie)[0], 401)
+        self.assertEqual(call("/signout", {"all": True}, cookie, key="second")[0], 200)
+        for key in ("good", "second"): self.assertEqual(call("/check", cookie=cookie, key=key)[0], 401)
 
     def test_only_registered_apps(self):
         for key in ("", "bad", knock.digest("good")):
@@ -113,6 +117,17 @@ class Test(unittest.TestCase):
     def test_trust(self):
         self.assertEqual(call("/check", cookie="panel=no")[0], 401)
         self.assertEqual(call("/check", cookie="panel=yes")[1]["by"], "Panel")
+
+    def test_sign_out_beats_trust(self):
+        request, code = self.ask(); both = f"panel=yes; knock={self.verify(code, request)[1]['token']}"
+        self.assertNotIn("token", call("/signout", {}, both)[1])
+        self.assertEqual(call("/check", cookie=both)[0], 401); self.assertEqual(call("/check", cookie=both, key="second")[1]["by"], "code")
+        # without a code session the app gets a cookie to set, which says only that the browser left
+        status, j = call("/signout", {}, "panel=yes"); self.assertEqual(status, 200)
+        left = f"panel=yes; {j['cookie']}={j['token']}"
+        self.assertEqual(call("/check", cookie=left)[0], 401); self.assertEqual(call("/check", cookie=left, key="second")[1]["by"], "Panel")
+        self.assertEqual(call("/check", cookie=f"knock={j['token']}", key="second")[0], 401)
+        self.assertNotIn("token", call("/signout", {}, left, key="second")[1]); self.assertEqual(call("/check", cookie=left, key="second")[0], 401)
 
     def test_old_session(self):
         token = knock.new_session("x", "y")

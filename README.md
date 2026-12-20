@@ -2,13 +2,15 @@
 
 **Knock knock. It's your code.**
 
-One sign-in for all the panels in your home lab. You ask to sign in, your own bot sends you a one-time code on Telegram, Matrix or ntfy, and you are in. No passwords to keep for each panel.
+Easy login for all the apps in your home lab. You don't have to remember a login for each one: your own bot sends you a one-time code on Telegram, Matrix or ntfy, you type it in, and you are in. Your apps stay locked to everyone else.
+
+Sign in once and your other Knock apps on the same host open too. Sign out of one and the others stay signed in.
 
 **[Website](https://craftpip.github.io/knock/)** · [Install](#install) · [Protocol](PROTOCOL.md) · [Login page guide](LOGIN.md)
 
-Knock works in the spirit of OAuth, but has **no page of its own**: each panel shows its own login and asks Knock behind the scenes. Plain Python, one file, no dependencies.
+Knock works in the spirit of OAuth, but has **no page of its own**: each app shows its own login and asks Knock behind the scenes. Plain Python, one file, no dependencies.
 
-**Is it for you?** A panel has to speak Knock's [five calls](PROTOCOL.md), so it suits panels you write or can change. It doesn't put a login in front of other software by itself.
+**Is it for you?** An app has to speak Knock's [five calls](PROTOCOL.md), so it suits apps you write or can change. It doesn't put a login in front of other software by itself.
 
 ## Install
 
@@ -18,7 +20,7 @@ On a Linux machine that is always on, with Python 3.9 or newer and systemd:
 git clone https://github.com/craftpip/knock.git
 cd knock && ./install.sh
 ~/.local/bin/knock channel add Telegram    # or Matrix, ntfy, any command
-~/.local/bin/knock app add "My panel"      # prints the panel's key, once
+~/.local/bin/knock app add "My app"        # prints the app's key, once
 ```
 
 It runs on port 8340 as a user service. To keep it running while you are logged out: `sudo loginctl enable-linger $USER`.

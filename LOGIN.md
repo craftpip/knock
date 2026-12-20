@@ -20,7 +20,7 @@ On the machine Knock runs on: `knock app add NAME`. It prints the key once. Keep
 | any API call, signed out | asks `/check` | `401` and `{"error": "Sign in first."}` |
 | `POST /api/sign-in/send` | calls `/send` with the browser's `agent` and `address` | `request`, `channel`, `seconds` |
 | `POST /api/sign-in/verify` | calls `/verify` with `request`, `code`, `agent`, `address`, then sets the cookie | `{"ok": true}`, never the token |
-| `POST /api/sign-out` | calls `/signout` with the browser's `Cookie` header | `signed_out` |
+| `POST /api/sign-out` | calls `/signout` with the browser's `Cookie` header; sets a cookie only if the answer has a `token` | `signed_out` |
 
 The cookie, with the values `/verify` returned:
 
@@ -98,9 +98,11 @@ Show the server's `error` text as it is; Knock writes it for the user. Keep what
 
 ## 4. Add sign-out
 
-Put **Sign out** in your app's menu or settings, calling `POST /api/sign-out`. Afterwards clear the cookie (`Max-Age=0`), forget any remembered yes, and reload. Say that it also signs this browser out of the other apps on the same host.
+Put **Sign out** in your app's menu or settings, calling `POST /api/sign-out`. It signs the browser out of your app only; the user's other apps stay signed in.
 
-A `401` from `/signout` means the browser was let in by a trusted sign-in (`by` in `/check` is not `code`). Tell the user to sign out there.
+- Don't clear the cookie: the other apps on the host use the same one. Set a cookie only if Knock's answer has a `token`.
+- Forget any remembered yes, then reload the page. It now shows the login.
+- A `401` from `/signout` means the browser was already signed out. Treat it as done.
 
 ## 5. Check it
 
@@ -113,4 +115,4 @@ A `401` from `/signout` means the browser was let in by a trusted sign-in (`by` 
 - [ ] A `POST` from another origin or port gets `403`.
 - [ ] The app key and the token appear in no page, answer or log.
 - [ ] It works with the keyboard alone, at 320 px, and in dark mode.
-- [ ] Sign-out brings back the login.
+- [ ] Sign-out brings back the login, also after a reload, and your other apps stay signed in.

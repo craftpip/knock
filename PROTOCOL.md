@@ -94,7 +94,15 @@ Is this browser signed in? Pass on its `Cookie` header, and its IP address as `X
 
 ## POST /signout
 
-Pass on the browser's `Cookie` header. The body is `{}` for this browser, or `{"all": true}` for every browser. `200` gives `{"signed_out": 1}`; `401` means there was no code session to end.
+Signs this browser out of **your app only**; its other apps stay signed in. Pass on the browser's `Cookie` header, with `{}` as the body.
+
+`200` gives `{"signed_out": 1}`. From then on `/check` answers `401` to your app for this browser, even if a sign-in that Knock trusts would let it in, until it signs in with a new code.
+
+- **Don't clear the cookie.** Other apps on the host use the same one.
+- If the answer also has `token`, `cookie` and `max_age`, set that cookie as after `/verify`. This happens when a trusted sign-in had let the browser in: the cookie remembers that it left.
+- `401` means the browser was already signed out of your app. Treat it as done.
+
+`{"all": true}` ends the code sessions of every browser, in every app.
 
 ## GET /info
 

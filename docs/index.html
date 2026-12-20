@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Knock: one sign-in for your home lab</title>
-<meta name="description" content="Open source. Your own bot sends you a one-time code, and one sign-in opens all your panels.">
-<meta property="og:title" content="Knock"><meta property="og:description" content="One sign-in for all the panels in your home lab, with codes from your own bot.">
+<title>Knock: easy login for your home lab</title>
+<meta name="description" content="Easy login for all the apps in your home lab. Nothing to remember for each one: your own bot brings a one-time code, and your apps stay locked to everyone else.">
+<meta property="og:title" content="Knock"><meta property="og:description" content="Easy login for all the apps in your home lab. Nothing to remember for each one: your own bot brings a one-time code, and your apps stay locked to everyone else.">
 <meta property="og:image" content="https://craftpip.github.io/knock/og.png"><meta property="og:url" content="https://craftpip.github.io/knock/"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg">
 <style>
@@ -52,7 +52,7 @@ pre{margin:22px 0 0;padding:22px 24px;overflow-x:auto;background:var(--box);bord
   <nav><a class="name" href="#top" id="top"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M4 57V27A23 23 0 0 1 27 4h10a23 23 0 0 1 23 23v30a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#f4512c"/><path d="M15 61v-5a8 8 0 0 1 8-8h8a8 8 0 0 1 8 8v5zM27 23v-6" fill="#ffcb3d" stroke="#ffcb3d" stroke-width="2.4"/><circle cx="27" cy="15.5" r="3" fill="#ffcb3d"/><rect x="11" y="21" width="31" height="25" rx="10" fill="#ffcb3d"/><circle cx="20.5" cy="32" r="3.2" fill="#2a1a2e"/><circle cx="32.5" cy="32" r="3.2" fill="#2a1a2e"/><path d="M22.500 38.500q4 3.500 8 0" fill="none" stroke="#2a1a2e" stroke-width="2.4" stroke-linecap="round"/><g class="arm"><path d="M37 55q11 0 11-14" fill="none" stroke="#ffcb3d" stroke-width="5.5" stroke-linecap="round"/><rect x="41" y="27" width="14.5" height="14.5" rx="5.5" fill="#fff"/><path d="M45.800 28v4.500M50.600 28v4.5" stroke="#2a1a2e" stroke-width="1.6" stroke-linecap="round"/></g><path class="hit" d="M43 22.500l-2-4M48.500 21.500v-5M54 22.500l2-3.5" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg>Knock</a><a href="#install">Install</a><a href="https://github.com/craftpip/knock">GitHub</a></nav>
   <div class="hero">
     <div><h1>Knock knock. It’s your code.</h1>
-    <p class="lead">Your own bot knocks and tells you a <span class="nw">one-time</span> code. Type it into the panel and you are in. One <span class="nw">sign-in</span> for every panel in your home lab.</p>
+    <p class="lead">Easy login for all the apps in your home lab. Nothing to remember for each one: your own bot knocks with a <span class="nw">one-time</span> code, and your apps stay locked to everyone else.</p>
     <div class="go"><a href="#install">Install Knock</a><a href="https://github.com/craftpip/knock">View the code</a></div></div>
     <div class="show" role="img" aria-label="Your bot knocks on a door and sends you a message on Telegram with the code 482913. You type that code into the login of your Media panel.">
       <div class="chat" aria-hidden="true">
@@ -74,16 +74,24 @@ pre{margin:22px 0 0;padding:22px 24px;overflow-x:auto;background:var(--box);bord
 </div>
 <main>
 <section><div class="in">
+  <h2>One login for your whole home lab</h2>
+  <ol>
+    <li><b>Nothing to remember</b>No username and password for each app. The code comes to the chat you already use.</li>
+    <li><b>Everything locked</b>Each code works once, for 2 minutes, and only for the app that asked. The message says who is asking.</li>
+    <li><b>In once, in everywhere</b>Your other Knock apps on the same host open too. Log out of one, and the others stay signed in.</li>
+  </ol>
+</div></section>
+<section><div class="in">
   <h2>How it works</h2>
   <ol>
-    <li><b>Ask for a code</b>The panel shows its own login. Press “Send me a code”.</li>
-    <li><b>Your bot knocks</b>It messages you six digits and says which panel, browser and address asked.</li>
-    <li><b>Type the code</b>You are in, and in your other Knock panels on the same host too, until 30 days without use.</li>
+    <li><b>Ask for a code</b>The app shows its own login. Press “Send me a code”.</li>
+    <li><b>Your bot knocks</b>It messages you six digits and says which app, browser and address asked.</li>
+    <li><b>Type the code</b>You are in, and stay signed in until 30 days without use.</li>
   </ol>
 </div></section>
 <section><div class="in">
   <h2>Use the messenger you already have</h2>
-  <p>One command sets it up, sends a test and saves it in Knock’s config file. Add several, and a panel can let you choose.</p>
+  <p>One command sets it up, sends a test and saves it in Knock’s config file. Add several, and an app can let you choose.</p>
   <ul class="rows">
     <li><b>Telegram</b><div>A bot token is enough; Knock finds the chat for you.</div></li>
     <li><b>Matrix</b><div>Any homeserver, with a separate account for sending.</div></li>
@@ -92,11 +100,11 @@ pre{margin:22px 0 0;padding:22px 24px;overflow-x:auto;background:var(--box);bord
   </ul>
 </div></section>
 <section><div class="in">
-  <h2>Connect a panel with five calls</h2>
-  <p>Each panel gets its own key and talks to Knock from its server. Knock has no page of its own, so every panel keeps its look.</p>
+  <h2>Connect an app with five calls</h2>
+  <p>Each app gets its own key and talks to Knock from its server. Knock has no page of its own, so every app keeps its look.</p>
   <ul>
     <li><b><a href="https://github.com/craftpip/knock/blob/main/PROTOCOL.md">The protocol</a></b>Plain HTTP and JSON, for any language: every call, answer and status.</li>
-    <li><b><a href="https://github.com/craftpip/knock/blob/main/LOGIN.md">The login page guide</a></b>The routes, states and wording that make every panel’s login work the same.</li>
+    <li><b><a href="https://github.com/craftpip/knock/blob/main/LOGIN.md">The login page guide</a></b>The routes, states and wording that make every app’s login work the same.</li>
   </ul>
 </div></section>
 <section id="install"><div class="in">
@@ -105,12 +113,12 @@ pre{margin:22px 0 0;padding:22px 24px;overflow-x:auto;background:var(--box);bord
 <pre tabindex="0">git clone https://github.com/craftpip/knock.git
 cd knock &amp;&amp; ./install.sh
 ~/.local/bin/knock channel add Telegram   <i># set up your messenger</i>
-~/.local/bin/knock app add "My panel"     <i># prints the panel's key, once</i></pre>
+~/.local/bin/knock app add "My app"       <i># prints the app's key, once</i></pre>
 </div></section>
 <section><div class="in">
   <h2>Before you open the door</h2>
   <ul class="rows">
-    <li><b>Panels must speak Knock</b><div>It suits panels you write or can change. It doesn’t put a login in front of other software by itself.</div></li>
+    <li><b>Apps must speak Knock</b><div>It suits apps you write or can change. It doesn’t put a login in front of other software by itself.</div></li>
     <li><b>Keep it at home</b><div>It is for your home network or VPN, over plain HTTP. Don’t put it on the internet.</div></li>
     <li><b>Your chat is the key</b><div>Whoever can read the bot’s messages can sign in, so protect that account.</div></li>
     <li><b>Messenger down?</b><div>Run <code>knock code</code> on the server for a spare code.</div></li>
