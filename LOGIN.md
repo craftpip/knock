@@ -18,7 +18,7 @@ On the machine Knock runs on: `knock app add NAME`. It prints the key once. Keep
 |---|---|---|
 | any page, signed out | asks `/check` | `401` with the login page, in place, no redirect |
 | any API call, signed out | asks `/check` | `401` and `{"error": "Sign in first."}` |
-| `POST /api/sign-in/send` | calls `/send` with the browser's `agent` and `address` | `request`, `channel`, `seconds` |
+| `POST /api/sign-in/send` | calls `/send` | `request`, `channel`, `seconds` |
 | `POST /api/sign-in/verify` | calls `/verify` with `request`, `code`, `agent`, `address`, then sets the cookie | `{"ok": true}`, never the token |
 | `POST /api/sign-out` | calls `/signout` with the browser's `Cookie` header; sets a cookie only if the answer has a `token` | `signed_out` |
 

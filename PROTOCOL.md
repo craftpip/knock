@@ -43,13 +43,11 @@ Browser            App server               Knock            Messenger
 Sends a code to the user.
 
 ```json
-{ "agent": "Mozilla/5.0 …", "address": "10.0.0.9", "channel": "Telegram" }
+{ "channel": "Telegram" }
 ```
 
 | Field | |
 |---|---|
-| `agent` | The browser's `User-Agent`. The message names the device. |
-| `address` | The browser's IP address, also named in the message. |
 | `channel` | Optional: a name from `/info`. Without it, Knock uses its default. |
 
 `200`:
@@ -57,6 +55,8 @@ Sends a code to the user.
 ```json
 { "request": "q1w2e3…", "channel": "Telegram", "seconds": 120 }
 ```
+
+The user gets one line, with the name the app was registered under: "Knock knock! Your Media code is 482913". Knock's owner can change the text (`message` in its config).
 
 Only this `request`, from this app, can use the code. Give it to the page. The answer comes once the messenger has taken the message, so allow 60 seconds.
 
@@ -67,6 +67,8 @@ Checks a code and starts a session.
 ```json
 { "request": "q1w2e3…", "code": "123456", "agent": "Mozilla/5.0 …", "address": "10.0.0.9" }
 ```
+
+`agent` is the browser's `User-Agent` and `address` its IP address. They name the browser in `knock devices`.
 
 `200`:
 
@@ -147,7 +149,7 @@ With `knock app add Test`, and its key in `KEY`:
 ```sh
 K=http://127.0.0.1:8340
 curl -H "Authorization: Bearer $KEY" $K/info
-curl -H "Authorization: Bearer $KEY" -d '{"agent": "curl", "address": "127.0.0.1"}' $K/send
+curl -H "Authorization: Bearer $KEY" -d '{}' $K/send
 curl -H "Authorization: Bearer $KEY" -d '{"request": "…", "code": "…"}' $K/verify
 curl -H "Authorization: Bearer $KEY" -H "Cookie: knock=…" $K/check
 ```

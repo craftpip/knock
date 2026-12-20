@@ -67,7 +67,7 @@ class Test(unittest.TestCase):
     def test_sign_in_counts_for_every_app(self):
         self.assertEqual(call("/check")[0], 401)
         request, code = self.ask()
-        for text in (f"Your first code is {code}", "Chrome on Android", "10.0.0.9"): self.assertIn(text, BOX.read_text())
+        self.assertEqual(BOX.read_text(), f"Knock knock! Your first code is {code}")
         self.assertEqual(self.verify(code, request, key="second")[0], 401)  # only for the app that asked
         status, j = self.verify(code, request)
         self.assertEqual(status, 200); cookie = f"{j['cookie']}={j['token']}"
@@ -117,6 +117,11 @@ class Test(unittest.TestCase):
     def test_trust(self):
         self.assertEqual(call("/check", cookie="panel=no")[0], 401)
         self.assertEqual(call("/check", cookie="panel=yes")[1]["by"], "Panel")
+
+    def test_own_message(self):
+        for text, want in (("{app}: {code} ({minutes} min) {x}", "first: 012345 (2 min) {x}"), ("no code here", "Knock knock! Your first code is 012345"), (5, "Knock knock! Your first code is 012345")):
+            knock.CONFIG.write_text(json.dumps({**json.loads(knock.CONFIG.read_text()), "message": text}))
+            self.assertEqual(knock.code_message("first", "012345"), want)
 
     def test_sign_out_beats_trust(self):
         request, code = self.ask(); both = f"panel=yes; knock={self.verify(code, request)[1]['token']}"

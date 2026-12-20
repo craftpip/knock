@@ -48,6 +48,7 @@ Example: [Termy](https://github.com/craftpip/termy), in `auth.js` and `ui/signin
 | `channels` | The messengers that can send codes (below). The first is the default. |
 | `apps` | Registered apps, with a hash of each key |
 | `trust` | Other sign-ins to accept: name → address that answers 200 only to signed-in browsers |
+| `message` | What the bot sends: any text with `{code}` in it, and `{app}` or `{minutes}` if you like. Without `{code}`, Knock uses its own text. |
 | `days` | A browser is signed out after this long without use |
 
 ### Messengers

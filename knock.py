@@ -46,6 +46,7 @@ COOKIE = "knock"
 CODE_SECONDS, TRIES = 120, 5
 CODE_GAP, CODES, CODES_WINDOW = 20, 5, 900  # wait between codes; at most this many per window
 SPARE_SECONDS = 600
+MESSAGE = "Knock knock! Your {app} code is {code}"  # unless the config has its own "message"
 HELLO = "Knock knock! Just testing. I'll bring your sign-in codes here."
 MAX_BODY = 4096
 
@@ -255,12 +256,21 @@ def add_channel(name):
     print(f"Test message sent, {name} saved. If it did not arrive: knock channel remove {name}")
 
 
+def code_message(app, code):
+    text = config().get("message")
+    if not isinstance(text, str) or "{code}" not in text:
+        text = MESSAGE  # a message without the code would lock everyone out
+    for name, value in (("app", app), ("code", code), ("minutes", str(CODE_SECONDS // 60))):
+        text = text.replace("{" + name + "}", value)
+    return text
+
+
 class Codes:
     def __init__(self):
         self.lock = threading.Lock()
         self.open, self.sent = {}, []
 
-    def send(self, channel, app, device, address):
+    def send(self, channel, app):
         """Send a code and return the request it belongs to; the code is of no use without it, or to another app."""
         with self.lock:
             now = time.time()
@@ -275,8 +285,7 @@ class Codes:
         with self.lock:
             self.open = {k: v for k, v in self.open.items() if v["expires"] > time.time()}
             self.open[request] = entry
-        ok = deliver(channel, f"Knock knock! Your {app} code is {code}\n\nYou have {CODE_SECONDS // 60} minutes to use it. "
-                              f"The request came from {device} at {address}. Wasn't you? Ignore this, and don't share the code with anyone.")
+        ok = deliver(channel, code_message(app, code))
         with self.lock:
             if not ok:
                 self.open.pop(request, None)
@@ -435,7 +444,7 @@ class Handler(BaseHTTPRequestHandler):
             channel = data.get("channel") or channels[0]
             if channel not in channels:
                 raise Problem("No such channel.", 400)
-            request = self.codes.send(channel, app, *self.browser(data))
+            request = self.codes.send(channel, app)
             return self.send({"request": request, "channel": channel, "seconds": CODE_SECONDS})
         if self.path == "/verify":
             device, address = self.browser(data)
@@ -456,7 +465,7 @@ class Handler(BaseHTTPRequestHandler):
 
     @staticmethod
     def browser(data):
-        """Device and address as the app saw them; these go into the message, so keep them plain."""
+        """Device and address as the app saw them, for the list of signed-in browsers; keep them plain."""
         address = re.sub(r"[^0-9a-fA-F:.]", "", str(data.get("address") or ""))[:45].removeprefix("::ffff:")
         return device_name(str(data.get("agent") or "")), address or "an unknown address"
 
