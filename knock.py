@@ -45,6 +45,8 @@ STATE = Path(os.environ.get("KNOCK_STATE") or HOME / ".local/state/knock/state.j
 COOKIE = "knock"
 CODE_SECONDS, TRIES = 120, 5
 CODE_GAP, CODES, CODES_WINDOW = 20, 5, 900  # wait between codes; at most this many per window
+WRONG, WRONG_WINDOW = 20, 86400  # wrong codes a day, from everyone together, before codes are paused
+MAX_DAYS = 90  # a sign-in ends after this long, however often it is used
 SPARE_SECONDS = 600
 MESSAGE = "Knock knock! Your {app} code is {code}"  # unless the config has its own "message"
 HELLO = "Knock knock! Just testing. I'll bring your sign-in codes here."
@@ -108,13 +110,17 @@ def max_age():
     return int(config().get("days", 30)) * 86400
 
 
+def alive(s, now):
+    return now - s["seen"] <= max_age() and now - s["created"] <= MAX_DAYS * 86400
+
+
 def session(token):
     """The browser this cookie belongs to, or None. Only a hash of the cookie is stored."""
     if not token:
         return None
     key, now = digest(token), time.time()
     found = load()["sessions"].get(key)
-    if not found or now - found["seen"] > max_age():
+    if not found or not alive(found, now):
         return None
     if now - found["seen"] > 3600:
         with editing() as data:
@@ -127,7 +133,7 @@ def session(token):
 def new_session(device, address, **more):
     token, now = secrets.token_urlsafe(32), time.time()
     with editing() as data:
-        data["sessions"] = {k: s for k, s in data["sessions"].items() if now - s["seen"] <= max_age()}
+        data["sessions"] = {k: s for k, s in data["sessions"].items() if alive(s, now)}
         data["sessions"][digest(token)] = {"device": device, "address": address, "created": now, "seen": now, **more}
     return token
 
@@ -273,11 +279,19 @@ def code_message(app, code):
 class Codes:
     def __init__(self):
         self.lock = threading.Lock()
-        self.open, self.sent = {}, []
+        self.open, self.sent, self.wrong = {}, [], []
+
+    def check_wrong(self):
+        """Without this, someone who keeps asking for codes and guessing gets in sooner or later. Call with the lock."""
+        now = time.time()
+        self.wrong = [t for t in self.wrong if now - t < WRONG_WINDOW]
+        if len(self.wrong) >= WRONG:
+            raise Problem("Too many wrong codes today, so codes are paused. Run “knock code” on the server to get in.", 429)
 
     def send(self, channel, app):
         """Send a code and return the request it belongs to; the code is of no use without it, or to another app."""
         with self.lock:
+            self.check_wrong()
             now = time.time()
             self.sent = [t for t in self.sent if now - t < CODES_WINDOW]
             if len(self.sent) >= CODES:
@@ -305,6 +319,7 @@ class Codes:
         if len(code) == 8:
             return self.use_spare(code)
         with self.lock:
+            self.check_wrong()
             entry = self.open.get(request)
             if not entry or entry["app"] != app or entry["expires"] < time.time():
                 raise Problem("That code has expired. Ask for a new one.", 401)
@@ -312,6 +327,10 @@ class Codes:
             good = hmac.compare_digest(entry["code"], code)
             if good or not entry["tries"]:
                 del self.open[request]
+            if not good:
+                self.wrong.append(time.time())
+                if len(self.wrong) == WRONG:
+                    print("too many wrong codes: codes are paused", file=sys.stderr, flush=True)
         if not good:
             raise Problem("Wrong code." if entry["tries"] else "Wrong code too many times. Ask for a new one.", 401)
 
@@ -369,7 +388,14 @@ class Handler(BaseHTTPRequestHandler):
             return None
         for name, url in config().get("trust", {}).items():
             # With an address, the other page does not take this for a request from the server itself.
-            address = self.headers.get("X-Forwarded-For") or "192.0.2.1"
+            # The server's own address would do just that, so it is never passed on.
+            address = self.headers.get("X-Forwarded-For", "").strip()
+            try:
+                ip = ipaddress.ip_address(address)
+                if (getattr(ip, "ipv4_mapped", None) or ip).is_loopback or ip.is_unspecified:
+                    address = "192.0.2.1"
+            except ValueError:
+                address = "192.0.2.1"
             try:
                 with OPENER.open(urllib.request.Request(url, headers={"Cookie": cookies, "X-Forwarded-For": address}), timeout=4) as r:
                     if r.status == 200:

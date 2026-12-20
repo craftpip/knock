@@ -98,6 +98,31 @@ class Test(unittest.TestCase):
         for _ in range(5): self.assertEqual(self.verify("000000" if code != "000000" else "111111", request)[0], 401)
         self.assertEqual(self.verify(code, request)[0], 401)
 
+    def test_guessing_is_paused(self):
+        for _ in range(knock.WRONG // knock.TRIES):
+            knock.Handler.codes.sent.clear(); request, code = self.ask()
+            bad = "000000" if code != "000000" else "111111"
+            for _ in range(knock.TRIES): self.assertEqual(self.verify(bad, request)[0], 401)
+        knock.Handler.codes.sent.clear()
+        self.assertEqual(call("/send", {})[0], 429)
+        spare = subprocess.run([sys.executable, "knock.py", "code"], capture_output=True, text=True).stdout.splitlines()[0]
+        self.assertEqual(self.verify(spare)[0], 200)
+
+    def test_ends_after_90_days_of_use(self):
+        token = knock.new_session("x", "-")
+        self.assertTrue(knock.session(token))
+        with knock.editing() as d: d["sessions"][knock.digest(token)]["created"] -= knock.MAX_DAYS * 86400 + 1
+        self.assertIsNone(knock.session(token))
+
+    def test_trust_never_hears_the_server_itself(self):
+        seen = []
+        def get(h):
+            seen.append(h.headers["X-Forwarded-For"]); h.send_response(401); h.send_header("Content-Length", "0"); h.end_headers()
+        with unittest.mock.patch.object(Other, "do_GET", get):
+            for a in ("127.0.0.1", "::1", "::ffff:127.0.0.1", "0.0.0.0", "nonsense", "10.0.0.9"):
+                call("/check", cookie="a=b", **{"X-Forwarded-For": a})
+        self.assertEqual(seen, ["192.0.2.1"] * 5 + ["10.0.0.9"])
+
     def test_expiry_and_limits(self):
         request, code = self.ask()
         self.assertEqual(call("/send", {})[0], 429)

@@ -124,7 +124,7 @@ The first channel is the default. `GET /health` answers `{"ok": true}` and needs
 | `401` | not signed in, or a bad code | show the login, or the error |
 | `403` | unknown app key, or not a private address | log it; tell the user `502` |
 | `404` | no such call | fix the call |
-| `429` | too many codes | show the error |
+| `429` | too many codes, or too many wrong ones | show the error |
 | `500` | a fault in Knock | treat as no |
 | `502` | the messenger could not send | show the error; offer another channel or a spare code |
 
@@ -135,7 +135,8 @@ The first channel is the default. `GET /health` answers `{"ok": true}` and needs
 | Code | 6 digits, 2 minutes, one use, 5 tries |
 | Spare code | 8 digits, 10 minutes, one use, 5 tries |
 | Sending | one per 20 seconds and 5 per 15 minutes, for all apps together |
-| Session | ends after 30 days without use (`days` in Knock's config) |
+| Wrong codes | 20 a day, for everyone together. Then only a spare code works. |
+| Session | ends after 30 days without use (`days` in Knock's config), and after 90 days in any case |
 
 ## What an app must do
 
