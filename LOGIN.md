@@ -2,6 +2,22 @@
 
 How to build the login page of an app that signs in with Knock. Knock has no page of its own: you build this one in your app, in your app's style. Following this guide makes every app's login work and read the same. The calls to Knock itself are in [PROTOCOL.md](PROTOCOL.md).
 
+## Adding Knock to an app that already has a login
+
+**Add Knock as one more way to sign in, side by side with the login that is there. Never replace, hide or remove the existing login.** Only the app's owner may decide to do that later.
+
+- **Both work.** A browser is signed in if the app's own session says so, *or* if Knock's `/check` says yes. Leave the existing accounts, passwords, sessions and cookies as they are, and don't name a cookie of your own `knock`.
+- **Off until it is set up.** Knock's address and key go in the app's config. Without them the app looks and works exactly as before.
+- **One page, two choices.** Keep the existing form where it is. Below it put a line with "or", then the button **Send me a code**.
+- **Independent.** If Knock is down, the existing login still works, and the other way round.
+- **Apps with several users:** Knock says only that its owner is at the door, not which user it is. Let the app's config name the one account that a code signs in to, and never guess it. Until it is named, don't offer Knock.
+
+An app with no login yet gets Knock alone, as described below.
+
+To have a coding agent do it, tell it:
+
+> Add Knock to this app as an extra login option, next to the existing login. Don't remove or change the existing login. Follow https://github.com/craftpip/knock/blob/main/LOGIN.md and https://github.com/craftpip/knock/blob/main/PROTOCOL.md.
+
 ## How it fits together
 
     browser  ──►  your server  ──►  Knock  ──►  messaging bot  ──►  the user's chat
@@ -32,7 +48,7 @@ Rules for these routes:
 - Take `agent` from the `User-Agent` header and `address` from the connection, never from the page's JSON.
 - Wait up to 60 seconds for `/send`: the bot can be slow. A few seconds is enough for `/check`.
 - Pass Knock's errors on as `{"error": "text"}` with the same status. Two exceptions: `403` from Knock means your key is wrong, and no answer means Knock is down. Answer `502` for both.
-- If `/check` fails for any reason, the user is not signed in.
+- If `/check` fails for any reason, the user is not signed in through Knock. The app's own session, if it has one, still counts.
 - Send the login page with `Cache-Control: no-store` and `Content-Security-Policy: frame-ancestors 'none'`.
 
 ## 3. Build the page
@@ -44,6 +60,21 @@ One narrow column, readable at 320 px wide, in your app's own colours, light and
 3. The code field and the **Sign in** button, only once there is a code to type.
 4. The error, if any.
 5. The other ways on: a new code, or a spare code.
+
+With an existing login on the page, that form comes first, then "or", then Knock's button:
+
+```
+Sign in to NAME
+
+[ Username            ]
+[ Password            ]
+[       Sign in       ]
+ ───────── or ─────────
+[   Send me a code    ]
+   Use a spare code
+```
+
+Once a code is sent, the code field takes the place of the form, with **Use my password** below it to go back.
 
 ### The states
 
@@ -101,17 +132,19 @@ Show the server's `error` text as it is; Knock writes it for the user. Keep what
 Put **Sign out** in your app's menu or settings, calling `POST /api/sign-out`. It signs the browser out of your app only; the user's other apps stay signed in.
 
 - Don't clear the cookie: the other apps on the host use the same one. Set a cookie only if Knock's answer has a `token`.
+- If the app has its own login too, end that session as well: one **Sign out** button ends both.
 - Forget any remembered yes, then reload the page. It now shows the login.
 - A `401` from `/signout` means the browser was already signed out. Treat it as done.
 
 ## 5. Check it
 
+- [ ] The login that was there before still works, also with Knock stopped or not set up.
 - [ ] Signed out, a deep link shows the login, and signing in lands on that link.
 - [ ] The right code signs in; a wrong one shows "Wrong code." and can be retyped.
 - [ ] Reloading the page after a code was sent still accepts that code.
 - [ ] After 2 minutes the page says the code has expired and offers a new one.
 - [ ] A spare code from `knock code` works, with and without its space.
-- [ ] With Knock stopped, nobody gets in and the page says why.
+- [ ] With Knock stopped, nobody gets in with a code and the page says why.
 - [ ] A `POST` from another origin or port gets `403`.
 - [ ] The app key and the token appear in no page, answer or log.
 - [ ] It works with the keyboard alone, at 320 px, and in dark mode.

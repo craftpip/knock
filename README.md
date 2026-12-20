@@ -27,7 +27,9 @@ The calls, for anyone connecting an app: **[PROTOCOL.md](PROTOCOL.md)**. How to 
 
 ## What an app does
 
-1. On each request, ask `/check`. Anything but `200`, or no answer, means no. Remember a yes for at most 20 seconds.
+If the app already has a login, Knock is added **next to it as another option**, never instead of it: see [LOGIN.md](LOGIN.md#adding-knock-to-an-app-that-already-has-a-login).
+
+1. On each request, ask `/check`. Anything but `200`, or no answer, means not signed in through Knock. Remember a yes for at most 20 seconds.
 2. Signed out: show your own login, built as [LOGIN.md](LOGIN.md) recommends. Its button calls your server, which calls `/send`. Keep `request` in the page.
 3. The user types the code; your server calls `/verify` and sets the cookie:
    `Set-Cookie: <cookie>=<token>; Path=/; Max-Age=<max_age>; HttpOnly; SameSite=Strict`

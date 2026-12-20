@@ -2,6 +2,8 @@
 
 How an app signs its users in through Knock. Any language will do: it is five HTTP calls with JSON. For the page itself, see [LOGIN.md](LOGIN.md).
 
+**If the app already has a login, add Knock next to it as another option. Don't replace it.** [How to do that](LOGIN.md#adding-knock-to-an-app-that-already-has-a-login).
+
 ## Who does what
 
 | Part | Role |
@@ -138,7 +140,7 @@ The first channel is the default. `GET /health` answers `{"ok": true}` and needs
 ## What an app must do
 
 1. Keep the key and the token out of pages, answers, logs and repos.
-2. Let nobody in without a `200` from `/check`.
+2. Let nobody in through Knock without a `200` from `/check`. An existing login of the app keeps working beside it.
 3. Refuse changes whose `Origin` is not its own. Browsers share cookies between ports of one host, so other apps' pages send the same cookie.
 4. Take `agent` and `address` from the connection, not from what the page claims.
 
