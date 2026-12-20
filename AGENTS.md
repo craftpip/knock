@@ -9,3 +9,4 @@ Read README.md first: it holds the settings, messengers and commands. `PROTOCOL.
 - App keys are stored as hashes only. `knock app add` prints a key once; never put one in a repo or a web page.
 - Run `python3 test.py` before `./deploy.sh`.
 - This repo is public: no real host names, addresses, bots or tokens. Those go in `.deploy` and `CLAUDE.local.md`, which git ignores.
+- `BRAND.md`: logo, colours and voice, for the website and README.

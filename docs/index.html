@@ -10,58 +10,74 @@
 <link rel="icon" href="icon.svg">
 <style>
 @font-face{font-family:KnockSans;src:url(font.woff2) format("woff2");font-weight:400 700;font-display:swap}
-:root{color-scheme:light;--bg:#fff;--box:#f0f4f9;--text:#1f1f1f;--soft:#444746;--line:#c4c7c5;--blue:#0b57d0;--on-blue:#fff;--tint:#d3e3fd;--on-tint:#041e49;--frame:#1f1f1f;--mono:ui-monospace,"Roboto Mono",Menlo,Consolas,"Liberation Mono",monospace}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#131314;--box:#1e1f20;--text:#e3e3e3;--soft:#c4c7c5;--line:#444746;--blue:#a8c7fa;--on-blue:#062e6f;--tint:#0842a0;--on-tint:#d3e3fd;--frame:#444746}}
+@font-face{font-family:KnockTitle;src:url(font-title.woff2) format("woff2");font-weight:500 700;font-display:swap}
+:root{color-scheme:light;--bg:#fff;--box:#fff1ec;--text:#2a1a2e;--soft:#5f4f62;--line:#dccbd0;--main:#cf3a17;--on-main:#fff;--tint:#ffdccf;--on-tint:#4a1407;--bot:#2a1a2e;--on-bot:#fff;--mono:ui-monospace,"Roboto Mono",Menlo,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1b131d;--box:#291e2c;--text:#f7ecf0;--soft:#cdbcc8;--line:#57465a;--main:#ff9474;--on-main:#3d0f04;--tint:#5c2415;--on-tint:#ffe3d9;--bot:#ffcb3d;--on-bot:#2a1a2e}}
 *{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:16px}
 body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 KnockSans,"Google Sans",Roboto,system-ui,sans-serif}
 .in{max-width:1120px;margin:0 auto;padding:0 max(4vw,16px)}
-a{color:var(--blue);text-underline-offset:3px}
+a{color:var(--main);text-underline-offset:3px}
 nav{display:flex;align-items:center;gap:4px;padding:12px 0}nav a{padding:10px 14px;border-radius:99px;color:var(--soft);text-decoration:none;font-size:15px;font-weight:500}nav a:hover{background:var(--box)}
-nav .name{display:flex;gap:10px;align-items:center;margin-right:auto;padding-left:0;color:var(--text);font-size:21px}nav .name:hover{background:none}
+nav .name{display:flex;gap:10px;align-items:center;margin-right:auto;padding-left:0;color:var(--text);font-size:21px}nav .name{font:600 27px/1 KnockTitle,KnockSans,system-ui,sans-serif}nav .name:hover{background:none}.mark{width:38px;height:38px}
 .hero{display:grid;gap:44px;align-items:center;padding:32px 0 72px}
-h1{margin:0 0 18px;font-size:clamp(36px,5vw,56px);font-weight:500;line-height:1.12;letter-spacing:-.02em;text-wrap:balance}
-h2{margin:0 0 10px;font-size:clamp(27px,3.2vw,36px);font-weight:500;line-height:1.22;letter-spacing:-.01em;text-wrap:balance}
+h1{margin:0 0 18px;font-family:KnockTitle,KnockSans,system-ui,sans-serif;font-size:clamp(44px,6.4vw,74px);font-weight:600;line-height:1.04;letter-spacing:-.01em;text-wrap:balance}
+h2{margin:0 0 10px;font-family:KnockTitle,KnockSans,system-ui,sans-serif;font-size:clamp(27px,3.2vw,36px);font-weight:600;line-height:1.22;letter-spacing:-.01em;text-wrap:balance}
 p{max-width:62ch;margin:0 0 14px;color:var(--soft)}.lead{font-size:20px;max-width:44ch}
 .nw{white-space:nowrap}
-.go{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}.go a{padding:12px 24px;border-radius:99px;background:var(--tint);color:var(--on-tint);font-weight:500;text-decoration:none}.go a:first-child{background:var(--blue);color:var(--on-blue)}
-.phone{width:100%;max-width:372px;margin:0 auto;padding:10px;border-radius:46px;background:var(--frame)}
-.screen{padding:16px 14px 20px;border-radius:36px;background:var(--bg)}
-.bar{display:flex;align-items:center;gap:12px;margin-bottom:14px;padding:11px 16px;border-radius:99px;background:var(--box);color:var(--soft);font-size:16px}.bar img{display:block}
-.code{display:grid;grid-template-columns:1fr auto;align-items:center;padding:14px 16px;border-radius:20px}.code+.code{margin-top:4px}
-.code span{grid-column:1/-1;font-size:14px;color:var(--soft)}.code strong{font-size:38px;font-weight:400;line-height:1.3;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--blue)}
-.code small{font-size:14px;color:var(--soft)}.code.now{background:var(--box)}.code.old strong{color:var(--soft);opacity:.75}
-.pie{width:26px;height:26px;transform:rotate(-90deg)}.pie circle{fill:none;stroke:var(--blue);stroke-width:13;stroke-dasharray:75 100;animation:run 120s linear -30s infinite}
-@keyframes run{from{stroke-dasharray:100 100}to{stroke-dasharray:0 100}}
+.go{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}.go a{padding:12px 24px;border-radius:99px;background:var(--tint);color:var(--on-tint);font-weight:500;text-decoration:none}.go a:first-child{background:var(--main);color:var(--on-main)}
+.show{width:100%;max-width:440px;margin:0 auto}
+.chat{padding:18px 18px 18px;border-radius:28px;background:var(--box)}
+.scene{display:block;width:100%;height:auto;font-family:KnockTitle,KnockSans,system-ui,sans-serif}.msg{position:relative;margin-top:20px;padding:14px 20px;border-radius:22px;background:var(--tint);color:var(--on-tint);font-size:15px;line-height:1.5}.msg::before{content:"";position:absolute;left:16%;top:-13px;border:solid transparent;border-width:0 12px 14px;border-bottom-color:var(--tint)}.msg small{font-size:14px}.msg b{display:block;margin-bottom:8px;font-size:21px;font-weight:500}
+.down{display:block;width:24px;height:36px;margin:5px auto;color:var(--main)}
+.login{position:relative;padding:24px 26px 26px;border:1px solid var(--line);border-radius:28px;background:var(--bg)}.login>b{display:block;font-family:KnockTitle,KnockSans,system-ui,sans-serif;font-size:23px;font-weight:500;line-height:1.3}.login>span{color:var(--soft);font-size:15px}
+.slots{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:18px 0}.slots i{height:52px;border:1px solid var(--line);border-radius:12px;font:400 25px/50px KnockSans,"Google Sans",Roboto,system-ui,sans-serif;text-align:center}
+.press{padding:11px;border-radius:99px;background:var(--main);color:var(--on-main);font-weight:500;text-align:center}
+.arm{animation:rap 4s .6s infinite}.hit{animation:hit 4s .6s infinite}.mark .arm,.mark .hit,.big .arm,.big .hit{animation:none}
+.scene .arm{transform-origin:100px 120px}.scene .arm{animation-name:tap}@keyframes tap{0%,14%,28%,100%{transform:none}7%,21%{transform:rotate(-7deg)}}.mark .arm,.big .arm{transform-origin:37px 55px}
+.name:hover .arm,.end:hover .arm{animation:rap 4s}.name:hover .hit,.end:hover .hit{animation:hit 4s}
+@keyframes rap{0%,14%,28%,100%{transform:none}7%,21%{transform:rotate(-13deg)}}@keyframes hit{0%,12%,16%,26%,30%,100%{opacity:1}5%,9%,19%,23%{opacity:0}}
+.end{background:#ffcb3d;color:#2a1a2e;overflow:hidden}.end .in{display:flex;flex-wrap:wrap;gap:12px 40px;align-items:flex-end;justify-content:space-between;padding-top:48px}.end h2{color:#2a1a2e;font-size:clamp(30px,4.6vw,52px);max-width:13ch;margin:0 0 20px}.end p{color:#2a1a2e;margin-bottom:44px}.end a{color:inherit}.end svg{width:210px;height:190px;margin:0 auto -8px;display:block}
+@media (min-width:800px){.end svg{width:270px;height:244px;margin:0 40px -10px 0}}
 section{padding:0 0 72px}
-ol,ul{margin:24px 0 0;padding:0;list-style:none;display:grid;gap:12px}li{padding:24px;border-radius:24px;background:var(--box);color:var(--soft)}li b{display:block;margin-bottom:4px;color:var(--text);font-size:20px;font-weight:500;line-height:1.35}
+ol,ul{margin:24px 0 0;padding:0;list-style:none;display:grid;gap:12px}li{padding:24px;border-radius:24px;background:var(--box);color:var(--soft)}li b{display:block;font-family:KnockTitle,KnockSans,system-ui,sans-serif;margin-bottom:4px;color:var(--text);font-size:21px;font-weight:600;line-height:1.35}
 .rows{gap:4px}.rows li{padding:18px 24px;border-radius:6px}.rows li:first-child{border-radius:24px 24px 6px 6px}.rows li:last-child{border-radius:6px 6px 24px 24px}
 pre{margin:22px 0 0;padding:22px 24px;overflow-x:auto;background:var(--box);border-radius:24px;font:15px/1.8 var(--mono)}pre i{color:var(--soft);font-style:normal}code{font:.9em var(--mono);color:var(--text)}
-footer{border-top:1px solid var(--line);padding:24px 0 36px;color:var(--soft);font-size:15px}
-:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+:focus-visible{outline:3px solid var(--main);outline-offset:3px}
 @media (min-width:800px){.hero{grid-template-columns:1.25fr 1fr;padding:40px 0 96px}ol{grid-template-columns:repeat(3,1fr)}ul:not(.rows){grid-template-columns:1fr 1fr}.rows li{display:grid;grid-template-columns:15em 1fr;gap:24px;align-items:baseline}section{padding-bottom:96px}}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.pie circle{animation:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.arm,.hit,.name:hover .arm,.name:hover .hit,.end:hover .arm,.end:hover .hit{animation:none}}
 </style>
 </head>
 <body>
 <div class="in">
-  <nav><a class="name" href="#top" id="top"><img src="icon.svg" width="34" height="34" alt="">Knock</a><a href="#install">Install</a><a href="https://github.com/craftpip/knock">GitHub</a></nav>
+  <nav><a class="name" href="#top" id="top"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M4 57V27A23 23 0 0 1 27 4h10a23 23 0 0 1 23 23v30a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#f4512c"/><path d="M15 61v-5a8 8 0 0 1 8-8h8a8 8 0 0 1 8 8v5zM27 23v-6" fill="#ffcb3d" stroke="#ffcb3d" stroke-width="2.4"/><circle cx="27" cy="15.5" r="3" fill="#ffcb3d"/><rect x="11" y="21" width="31" height="25" rx="10" fill="#ffcb3d"/><circle cx="20.5" cy="32" r="3.2" fill="#2a1a2e"/><circle cx="32.5" cy="32" r="3.2" fill="#2a1a2e"/><path d="M22.500 38.500q4 3.500 8 0" fill="none" stroke="#2a1a2e" stroke-width="2.4" stroke-linecap="round"/><g class="arm"><path d="M37 55q11 0 11-14" fill="none" stroke="#ffcb3d" stroke-width="5.5" stroke-linecap="round"/><rect x="41" y="27" width="14.5" height="14.5" rx="5.5" fill="#fff"/><path d="M45.800 28v4.500M50.600 28v4.5" stroke="#2a1a2e" stroke-width="1.6" stroke-linecap="round"/></g><path class="hit" d="M43 22.500l-2-4M48.500 21.500v-5M54 22.500l2-3.5" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg>Knock</a><a href="#install">Install</a><a href="https://github.com/craftpip/knock">GitHub</a></nav>
   <div class="hero">
-    <div><h1>One <span class="nw">sign-in</span> for every panel in your home lab</h1>
-    <p class="lead">You already have a bot that messages you. Let it bring your <span class="nw">sign-in</span> codes too, and lock every panel without a password for each.</p>
+    <div><h1>Knock knock. It’s your code.</h1>
+    <p class="lead">Your own bot knocks and tells you a <span class="nw">one-time</span> code. Type it into the panel and you are in. One <span class="nw">sign-in</span> for every panel in your home lab.</p>
     <div class="go"><a href="#install">Install Knock</a><a href="https://github.com/craftpip/knock">View the code</a></div></div>
-    <div class="phone" role="img" aria-label="Example: a chat with your bot. The newest code, for Media, is still valid; older ones are used."><div class="screen" aria-hidden="true">
-      <div class="bar"><img src="icon.svg" width="28" height="28" alt="">Your bot</div>
-      <div class="code now"><span>Media · Firefox on Linux</span><strong>482 913</strong><svg class="pie" viewBox="0 0 26 26"><circle cx="13" cy="13" r="6.500" pathLength="100"/></svg></div>
-      <div class="code old"><span>Backups · Chrome on Android</span><strong>730 264</strong><small>Used</small></div><div class="code old"><span>Cameras · Safari on iPhone</span><strong>159 087</strong><small>Used</small></div><div class="code old"><span>Network · Firefox on Linux</span><strong>604 518</strong><small>Used</small></div>
-    </div></div>
+    <div class="show" role="img" aria-label="Your bot knocks on a door and sends you a message on Telegram with the code 482913. You type that code into the login of your Media panel.">
+      <div class="chat" aria-hidden="true">
+        <svg class="scene" viewBox="0 0 400 190"><path d="M0 178h400" stroke="var(--line)" stroke-width="3" stroke-linecap="round"/>
+          <path d="M262 178V14h106v164z" fill="var(--bg)" stroke="var(--line)" stroke-width="3"/><path d="M270 178V22h90v156z" fill="#f4512c"/><path d="M282 34h66v46h-66zM282 94h66v70h-66z" fill="#cf3a17"/><circle cx="350" cy="88" r="5" fill="#ffcb3d"/>
+          <g transform="translate(-54 0)"><path d="M112 150v26M146 150v26" stroke="#e09a00" stroke-width="10" stroke-linecap="round"/><path d="M103 178h16M139 178h16" stroke="#f4512c" stroke-width="8" stroke-linecap="round"/>
+          <path d="M98 116q-20 14-12 36" fill="none" stroke="#ffb700" stroke-width="11" stroke-linecap="round"/><rect x="92" y="98" width="74" height="60" rx="20" fill="#ffb700"/>
+          <path d="M129 30V14" stroke="#ffb700" stroke-width="5"/><circle class="lamp" cx="129" cy="11" r="7" fill="#f4512c"/><rect x="78" y="26" width="102" height="78" rx="30" fill="#ffcb3d"/><circle cx="117" cy="60" r="7.500" fill="#2a1a2e"/><circle cx="152" cy="60" r="7.500" fill="#2a1a2e"/><path d="M123 78q11 9 22 0" fill="none" stroke="#2a1a2e" stroke-width="5" stroke-linecap="round"/>
+          </g><g class="arm"><path d="M100 120q86 22 146-24" fill="none" stroke="#ffb700" stroke-width="12" stroke-linecap="round"/><rect x="236" y="66" width="36" height="32" rx="12" fill="#fff" stroke="#2a1a2e" stroke-width="3"/><path d="M259 74h12M259 82h12M259 90h12" stroke="#2a1a2e" stroke-width="3" stroke-linecap="round"/></g>
+          <path class="hit" d="M254 55l-4-13M240 58l-11-9M250 109l-3 13" fill="none" stroke="var(--main)" stroke-width="5" stroke-linecap="round"/>
+          <text x="190" y="32" text-anchor="middle" fill="var(--text)" font-size="20" font-weight="600" transform="rotate(-6 190 32)">knock knock</text></svg>
+        <div class="msg"><small>Your bot, on Telegram</small><b>Your code is 482913</b>For Media, asked by Firefox on Linux at 192.168.1.20. It works for 2 minutes.</div>
+      </div>
+      <svg class="down" viewBox="0 0 28 44" aria-hidden="true"><path d="M14 4v34M4 28l10 10 10-10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="login" aria-hidden="true"><b>Sign in to Media</b><span>Telegram sent you a 6-digit code.</span>
+        <div class="slots"><i>4</i><i>8</i><i>2</i><i>9</i><i>1</i><i>3</i></div><div class="press">Sign in</div></div>
+    </div>
   </div>
 </div>
 <main>
 <section><div class="in">
   <h2>How it works</h2>
   <ol>
-    <li><b>Open a panel</b>It shows its own login, in its own style. Press “Send me a code”.</li>
-    <li><b>Read the message</b>Your bot sends six digits and says which panel, browser and address asked.</li>
+    <li><b>Ask for a code</b>The panel shows its own login. Press “Send me a code”.</li>
+    <li><b>Your bot knocks</b>It messages you six digits and says which panel, browser and address asked.</li>
     <li><b>Type the code</b>You are in, and in your other Knock panels on the same host too, until 30 days without use.</li>
   </ol>
 </div></section>
@@ -92,7 +108,7 @@ cd knock &amp;&amp; ./install.sh
 ~/.local/bin/knock app add "My panel"     <i># prints the panel's key, once</i></pre>
 </div></section>
 <section><div class="in">
-  <h2>Know before you start</h2>
+  <h2>Before you open the door</h2>
   <ul class="rows">
     <li><b>Panels must speak Knock</b><div>It suits panels you write or can change. It doesn’t put a login in front of other software by itself.</div></li>
     <li><b>Keep it at home</b><div>It is for your home network or VPN, over plain HTTP. Don’t put it on the internet.</div></li>
@@ -101,5 +117,5 @@ cd knock &amp;&amp; ./install.sh
   </ul>
 </div></section>
 </main>
-<footer><div class="in">Open source, MIT licence. <a href="https://github.com/craftpip/knock">github.com/craftpip/knock</a></div></footer>
+<footer class="end"><div class="in"><div><h2>Nobody gets in without a knock.</h2><p>Open source, MIT licence. <a href="https://github.com/craftpip/knock">github.com/craftpip/knock</a></p></div><svg class="big" viewBox="0 0 64 64" aria-hidden="true"><path d="M4 57V27A23 23 0 0 1 27 4h10a23 23 0 0 1 23 23v30a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#f4512c"/><path d="M15 61v-5a8 8 0 0 1 8-8h8a8 8 0 0 1 8 8v5zM27 23v-6" fill="#ffcb3d" stroke="#ffcb3d" stroke-width="2.4"/><circle cx="27" cy="15.5" r="3" fill="#ffcb3d"/><rect x="11" y="21" width="31" height="25" rx="10" fill="#ffcb3d"/><circle cx="20.5" cy="32" r="3.2" fill="#2a1a2e"/><circle cx="32.5" cy="32" r="3.2" fill="#2a1a2e"/><path d="M22.500 38.500q4 3.500 8 0" fill="none" stroke="#2a1a2e" stroke-width="2.4" stroke-linecap="round"/><g class="arm"><path d="M37 55q11 0 11-14" fill="none" stroke="#ffcb3d" stroke-width="5.5" stroke-linecap="round"/><rect x="41" y="27" width="14.5" height="14.5" rx="5.5" fill="#fff"/><path d="M45.800 28v4.500M50.600 28v4.5" stroke="#2a1a2e" stroke-width="1.6" stroke-linecap="round"/></g><path class="hit" d="M43 22.500l-2-4M48.500 21.500v-5M54 22.500l2-3.5" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg></div></footer>
 </body></html>

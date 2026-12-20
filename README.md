@@ -1,4 +1,6 @@
-# Knock
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg"><img src="docs/logo.svg" height="72" alt="Knock"></picture></h1>
+
+**Knock knock. It's your code.**
 
 One sign-in for all the panels in your home lab. You ask to sign in, your own bot sends you a one-time code on Telegram, Matrix or ntfy, and you are in. No passwords to keep for each panel.
 
