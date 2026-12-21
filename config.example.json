@@ -1,6 +1,7 @@
 {
   "host": "127.0.0.1",
   "port": 8340,
+  "ui": { "host": "127.0.0.1", "port": 8341 },
   "days": 30,
   "message": "Knock knock! Your {app} code is {code}",
   "channels": {},

@@ -71,17 +71,15 @@ pre{margin-top:18px;padding:18px;border-radius:22px;font-size:12.5px;line-height
   <div><h3>How to add a messenger</h3><p>Already have a bot in Hermes or OpenClaw? Ask your coding agent to use it:</p>
   <pre class="wrap" tabindex="0">Add a messenger to Knock. Use the Telegram bot from my Hermes profile. Follow https://github.com/craftpip/knock#messengers</pre>
   <p style="margin-top:16px">For OpenClaw, say “my OpenClaw profile” instead. Knock only sends with the bot, so your agent keeps working as before.</p>
-  <h3 style="margin-top:34px">No agent?</h3><p>Run this on your server. It asks for the details and sends you a test message.</p>
-  <pre class="wrap" tabindex="0">knock channel add Telegram</pre></div>
+  <h3 style="margin-top:34px">No agent?</h3><p>Knock’s own page shows you what to do for Telegram, Matrix and ntfy, and sends you a test message.</p></div>
 </section>
 </main>
 </div>
 <div class="dark" id="install"><div class="in"><h2>Install</h2><p>On one Linux machine that is always on, with Python 3.9 or newer and systemd. Nothing else to install.</p>
 <pre tabindex="0">git clone https://github.com/craftpip/knock.git
-cd knock &amp;&amp; ./install.sh
-~/.local/bin/knock channel add Telegram   <i># set up your messenger</i>
-~/.local/bin/knock app add "My app"       <i># prints the app's key, once</i></pre>
-<div class="facts"><div><h3>Keep it at home</h3><p>It is for your home network or VPN, over plain HTTP. Don’t put it on the internet.</p></div><div><h3>Protect your chat</h3><p>Whoever can read the bot’s messages can sign in.</p></div><div><h3>Guessing stops</h3><p>After 20 wrong codes in a day, codes are paused.</p></div><div><h3>Locked out?</h3><p>Run <code>knock code</code> on the server for a spare code.</p></div></div></div></div>
+cd knock &amp;&amp; ./install.sh</pre>
+<p style="margin-top:20px">It shows a link and a one-time code. Open the link, type the code, and Knock’s page does the rest with you: connect your messenger, get a test message, add your first app.</p>
+<div class="facts"><div><h3>Keep it at home</h3><p>It is for your home network or VPN, over plain HTTP. Don’t put it on the internet.</p></div><div><h3>Protect your chat</h3><p>Whoever can read the bot’s messages can sign in.</p></div><div><h3>Guessing stops</h3><p>After 20 wrong codes in a day, codes are paused.</p></div><div><h3>Locked out?</h3><p>Run <code>knock setup</code> on the server for a link and a code.</p></div></div></div></div>
 <footer class="in">Open source, MIT licence. <a href="https://github.com/craftpip/knock">github.com/craftpip/knock</a></footer>
 <script>
 const $ = (id) => document.getElementById(id), wait = (ms) => new Promise((r) => setTimeout(r, ms));

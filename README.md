@@ -6,9 +6,9 @@ Sign in once and your other Knock apps on the same host open too. Sign out of on
 
 **[Website](https://craftpip.github.io/knock/)** · [Install](#install) · [Protocol](PROTOCOL.md) · [Login page guide](LOGIN.md)
 
-Knock works in the spirit of OAuth, but has **no page of its own**: each app shows its own login and asks Knock behind the scenes. Plain Python, one file, no dependencies.
+It works like “Sign in with Google”: an app adds one script tag, Knock's login opens over it in a frame, and the app's server gets a callback. Only, it asks for a code from your bot instead of a password. An app can also [build its own login page](LOGIN.md#a-login-page-of-your-own). Plain Python, no dependencies.
 
-**Is it for you?** An app has to speak Knock's [five calls](PROTOCOL.md), so it suits apps you write or can change. It doesn't put a login in front of other software by itself.
+**Is it for you?** An app has to [support Knock](LOGIN.md), so it suits apps you write or can change. It doesn't put a login in front of other software by itself.
 
 ## Install
 
@@ -17,15 +17,30 @@ On a Linux machine that is always on, with Python 3.9 or newer and systemd:
 ```sh
 git clone https://github.com/craftpip/knock.git
 cd knock && ./install.sh
-~/.local/bin/knock channel add Telegram    # or Matrix, ntfy, any command
-~/.local/bin/knock app add "My app"        # prints the app's key, once
 ```
 
-It runs on port 8340 as a user service. To keep it running while you are logged out: `sudo loginctl enable-linger $USER`.
+It asks at which address its page should open, then shows a link and a one-time code. Open the link, type the code, and the page takes you through the rest: connect your messenger, get a test message, add your first app.
+
+It runs as a user service. To keep it running while you are logged out: `sudo loginctl enable-linger $USER`.
+
+Code too old, or locked out later? `~/.local/bin/knock setup` shows a new one. You can also do it all [with commands](#commands).
 
 The calls, for anyone connecting an app: **[PROTOCOL.md](PROTOCOL.md)**. How to build an app's login page: [LOGIN.md](LOGIN.md).
 
+## Its own page
+
+Signed-in browsers, the history of logins and wrong codes, your apps, messengers, settings and these guides, at the address you chose in the setup. To move it, use Settings on the page or `knock setup`. Until you choose, that is `http://127.0.0.1:8341`, which opens only on the machine Knock runs on. The login frame comes from the same address, and apps on other machines or in containers can make their calls there, with their key. It may have the same port as `host` if the addresses differ.
+
+- It needs a code of its own, for “Knock settings”. Being signed in to an app doesn't open it. The sign-in ends after 12 hours.
+- It never shows messenger tokens, ntfy topics or app keys; a new key is shown once.
+- It accepts the login of another panel only if that panel says no to a stranger.
+- It can't add a messenger of the type `command`, because that could run anything on the machine. Do that on the server.
+- The history keeps the last 1000 or more events in `~/.local/state/knock/log.jsonl`, never a code.
+- Without `ui` in the config there is no page and no frame.
+
 ## What an app does
+
+Use [Sign in with Knock](LOGIN.md#sign-in-with-knock), or do it all yourself. **Connecting someone else's app? Ask its owner first which of the two they want.**
 
 If the app already has a login, Knock is added **next to it as another option**, never instead of it: see [LOGIN.md](LOGIN.md#adding-knock-to-an-app-that-already-has-a-login).
 
@@ -41,16 +56,18 @@ Example: [Termy](https://github.com/craftpip/termy), in `auth.js` and `ui/signin
 
 ## Settings
 
-`~/.config/knock/config.json`, read again on every request (except `host` and `port`):
+`~/.config/knock/config.json`, read again on every request (except `host`, `port` and `ui`):
 
 | Key | What it is |
 |---|---|
 | `channels` | The messengers that can send codes (below). The first is the default. |
 | `apps` | Registered apps, with a hash of each key |
+| `addresses` | For each app, where you open it in the browser. Only these may show the login frame. |
+| `ui` | `host` and `port` of Knock's own page and the login frame; `url` too if browsers reach it through another address, such as a reverse proxy |
 | `trust` | Other sign-ins to accept: name → address that answers 200 only to signed-in browsers |
 | `message` | What the bot sends: any text with `{code}` in it, and `{app}` or `{minutes}` if you like. Without `{code}`, Knock uses its own text. |
 | `days` | A browser is signed out after this long without use, and after 90 days in any case |
-| `host` | Where Knock listens: `127.0.0.1`, only for apps on the same machine. For apps on other machines or in containers use an address they can reach, and let only those through the firewall: calls are plain HTTP. |
+| `host` | Where Knock listens: `127.0.0.1`, only for apps on the same machine. Apps on other machines or in containers use the address under `ui` instead. Calls are plain HTTP. |
 
 ### Messengers
 
@@ -87,7 +104,9 @@ The file holds these tokens: keep it at mode 600 and out of any repo.
 
 ## Commands
 
-    knock app add NAME     register an app; prints its key once
+    knock setup            choose the address of the page; a link and a code to open it
+    knock app add NAME [ADDRESS...]   register an app; prints its key once
+    knock app address NAME [ADDRESS...]   change where its login frame may open
     knock app remove NAME
     knock apps
     knock channel add NAME       set up a messenger

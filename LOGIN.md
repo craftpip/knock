@@ -1,6 +1,54 @@
-# The standard login page
+# Add Knock's login to an app
 
-How to build the login page of an app that signs in with Knock. Knock has no page of its own: you build this one in your app, in your app's style. Following this guide makes every app's login work and read the same. The calls to Knock itself are in [PROTOCOL.md](PROTOCOL.md).
+> **Ask first.** There are two ways to do this. Before you write any code, ask the app's owner which one they want: the pop-up, or a login page of their own. That goes for coding agents too: don't choose for them.
+
+Two ways. Both can stand beside a login the app already has.
+
+1. **Sign in with Knock**, recommended: Knock's own login opens in a frame over your page, like “Sign in with Google”. You add one script tag and one callback.
+2. **[A login page of your own](#a-login-page-of-your-own)**, in your app's style. More work.
+
+The calls themselves are in [PROTOCOL.md](PROTOCOL.md).
+
+## Sign in with Knock
+
+It works like OAuth's code flow: the user signs in at Knock, your page gets a one-time grant, and your server swaps it for a session with its own key. It is not an OAuth 2.0 or OpenID Connect server, so ready-made OAuth clients can't connect to it.
+
+```
+your page      button  ──►  Knock's login in a frame  ──►  the code from your bot
+your page      ◄──  a grant, good once for 60 seconds
+your server    POST /verify with the grant and your key  ──►  Knock
+your server    ◄──  a token: set it as a cookie, done
+```
+
+**1. Register the app** on Knock's page, or with `knock app add NAME http://192.168.1.10:3000`. The address is where you open the app in your browser; add each one you use. Keep the key it prints in your server's config.
+
+**2. On your login page**, where the button should be:
+
+```html
+<script src="http://192.168.1.10:8341/knock.js" data-app="NAME" data-callback="/knock/callback"></script>
+```
+
+It makes a button “Sign in with Knock”. Pressing it opens the login; no code is sent until the user asks for one there. To use a button of your own, add `data-button="#its-id"`; it gets the Knock icon.
+
+**3. On your server**, the callback. It gets `{"grant": "…"}` as JSON. In Python:
+
+```python
+# POST /knock/callback. Refuse it unless Origin is your own address and the body is JSON.
+request = urllib.request.Request("http://127.0.0.1:8340/verify", json.dumps({"grant": data["grant"]}).encode(),
+                                 {"Authorization": f"Bearer {KNOCK_KEY}"})
+with urllib.request.urlopen(request, timeout=10) as answer:
+    s = json.load(answer)
+set_cookie = f"{s['cookie']}={s['token']}; Path=/; Max-Age={s['max_age']}; HttpOnly; SameSite=Strict"
+# Answer 200 with that Set-Cookie and {"ok": true}. The page reloads by itself.
+# If Knock answers an error, pass on its status and {"error": "text"}: the frame shows it.
+```
+
+**4. On each request**, ask `/check` as [PROTOCOL.md](PROTOCOL.md#get-check) says, and add [sign-out](#4-add-sign-out).
+
+- The callback must work while signed out.
+- If your app sends a `Content-Security-Policy`, allow Knock's address in `script-src` and `frame-src`.
+- An app on `https://` can only load Knock over `https://` too: put Knock's page behind the same reverse proxy.
+- The script runs in your page, so load it only from a Knock you run yourself.
 
 ## Adding Knock to an app that already has a login
 
@@ -8,17 +56,19 @@ How to build the login page of an app that signs in with Knock. Knock has no pag
 
 - **Both work.** A browser is signed in if the app's own session says so, *or* if Knock's `/check` says yes. Leave the existing accounts, passwords, sessions and cookies as they are, and don't name a cookie of your own `knock`.
 - **Off until it is set up.** Knock's address and key go in the app's config. Without them the app looks and works exactly as before.
-- **One page, two choices.** Keep the existing form where it is. Below it put a line with "or", then the button **Send me a code**.
+- **One page, two choices.** Keep the existing form where it is. Below it put a line with "or", then Knock's button: the frame's, or **Get OTP from CHANNEL** on a page of your own.
 - **Independent.** If Knock is down, the existing login still works, and the other way round.
 - **Apps with several users:** Knock says only that its owner is at the door, not which user it is. Let the app's config name the one account that a code signs in to, and never guess it. Until it is named, don't offer Knock.
 
-An app with no login yet gets Knock alone, as described below.
+An app with no login yet gets Knock alone.
 
 To have a coding agent do it, tell it:
 
-> Add Knock to this app as an extra login option, next to the existing login. Don't remove or change the existing login. Follow https://github.com/craftpip/knock/blob/main/LOGIN.md and https://github.com/craftpip/knock/blob/main/PROTOCOL.md.
+> Add Knock to this app as an extra login option, next to the existing login. First ask me which way I want: the “Sign in with Knock” pop-up, or a login page of our own. Don't remove or change the existing login. Follow https://github.com/craftpip/knock/blob/main/LOGIN.md and https://github.com/craftpip/knock/blob/main/PROTOCOL.md.
 
-## How it fits together
+## A login page of your own
+
+If the frame doesn't suit your app, build the page as below. It then works and reads the same as Knock's own.
 
     browser  ──►  your server  ──►  Knock  ──►  messaging bot  ──►  the user's chat
 
@@ -70,7 +120,7 @@ Sign in to NAME
 [ Password            ]
 [       Sign in       ]
  ───────── or ─────────
-[   Send me a code    ]
+[ Get OTP from CHANNEL ]
    Use a spare code
 ```
 
@@ -80,31 +130,31 @@ Once a code is sent, the code field takes the place of the form, with **Use my p
 
 | State | The line says | Main button | Other buttons |
 |---|---|---|---|
-| Start | You get a one-time code by message. | Send me a code | Use a spare code |
+| Start | Get your one-time code (OTP) from CHANNEL. | Get OTP from CHANNEL | Use a spare code |
 | Sending | (same) | Sending… (disabled) | (disabled) |
-| Code sent | CHANNEL sent you a 6-digit code. It works for 2 minutes. | Sign in | Send a new code · Use a spare code |
+| Code sent | CHANNEL sent you an OTP. It works for 2 minutes. | Sign in | Get a new OTP · Use a spare code |
 | Checking | (same) | Signing in… (disabled) | (disabled) |
-| Expired | That code has expired. | Send a new code | Use a spare code |
-| Spare code | Type your 8-digit spare code. | Sign in | Send me a code |
+| Expired | That OTP has expired. | Get a new OTP | Use a spare code |
+| Spare code | Type your 8-digit spare code. | Sign in | Get OTP from CHANNEL |
 
-`CHANNEL` is the `channel` from `/send`, and the minutes are its `seconds` ÷ 60. Don't write either into the page.
+`CHANNEL` is the messenger's name: from `channels` in `/info` before sending, then the `channel` from `/send`. With several, the start line says “by message” and the button names the chosen one. The minutes are the `seconds` from `/send` ÷ 60. Don't write either into the page.
 
 ### More than one messenger
 
-Knock may have several. To let the user choose, your server reads `channels` from `/info` and gives the names to the page. If there are two or more, show them as radio buttons above **Send me a code**, with the first one chosen, and pass the choice on as `channel` in `/send`. With one, show nothing.
+Knock may have several. To let the user choose, your server reads `channels` from `/info` and gives the names to the page. If there are two or more, show them as radio buttons above **Get OTP from CHANNEL**, with the first one chosen, and pass the choice on as `channel` in `/send`. With one, show nothing.
 
 ### The code field
 
-- One text input, not six separate boxes: paste, autofill and screen readers then just work.
+- One text input, not six: paste, autofill and screen readers then just work. Six boxes are only drawn over it, as `login.html` does.
 - `<input inputmode="numeric" autocomplete="one-time-code" aria-label="Code">`. Not `type="number"`: it drops leading zeros.
 - Accept spaces. `knock code` prints spare codes as `1234 5678`, and Knock ignores anything that is not a digit.
 - Focus it as soon as it appears. Submit by itself at 6 digits, or 8 for a spare code; keep the button and Enter working too.
-- After a wrong code, select the text so that typing replaces it.
+- After a wrong code, empty the field and keep the focus in it.
 
 ### Behaviour
 
 - **Keep the request.** Save `request`, `channel` and the expiry time in `sessionStorage`. Phones often reload the page while the user is in the chat app, and without `request` the code is useless. Never save the code.
-- **Space out codes.** Knock sends at most one every 20 seconds. Disable **Send a new code** for that long and show the wait.
+- **Space out codes.** Knock sends at most one every 20 seconds. Disable **Get a new OTP** for that long and show the wait.
 - **Spare codes need no request.** Send `request` as an empty string. Always offer this way in: it is the only one when the messenger is down.
 - **After signing in, reload the page.** The same address now answers with the app, so the user lands where they were going. Clear what you saved.
 - **Signed in elsewhere.** Apps on the same host share the cookie. When the tab becomes visible again, ask your server whether the browser is signed in, and reload if so.

@@ -32,7 +32,7 @@ def up(cls, handler):
     s = cls(("127.0.0.1", 0), handler); threading.Thread(target=s.serve_forever, daemon=True).start(); return s.server_address[1]
 
 
-OTHER, PORT = up(HTTPServer, Other), up(knock.Server, knock.Handler)
+OTHER, PORT, PAGE = up(HTTPServer, Other), up(knock.Server, knock.Handler), up(knock.Server, knock.Page)
 CHAT = f"http://127.0.0.1:{up(HTTPServer, Messenger)}"
 BOX = tmp / "box"
 
@@ -43,6 +43,15 @@ def call(path, body=None, cookie="", key="good", **headers):
               {"Cookie": cookie, "Authorization": f"Bearer {key}", **headers})
     r = c.getresponse(); out = r.status, json.loads(r.read()); c.close()
     return out
+
+
+def page(path, body=None, cookie="", origin=None, raw=False, kind="application/json"):
+    """Call the page's server as a browser does. Returns status, JSON or text, headers."""
+    c = http.client.HTTPConnection("127.0.0.1", PAGE, timeout=10)
+    c.request("POST" if body is not None else "GET", path, json.dumps(body) if body is not None else None,
+              {"Cookie": cookie, "Origin": origin or f"http://127.0.0.1:{PAGE}", "Content-Type": kind, "User-Agent": AGENT["agent"]})
+    r = c.getresponse(); text = r.read().decode(); c.close()
+    return r.status, text if raw else json.loads(text), r.headers
 
 
 AGENT = {"agent": "Mozilla/5.0 (Linux; Android 15) Chrome/140", "address": "10.0.0.9"}
@@ -113,6 +122,14 @@ class Test(unittest.TestCase):
         self.assertTrue(knock.session(token))
         with knock.editing() as d: d["sessions"][knock.digest(token)]["created"] -= knock.MAX_DAYS * 86400 + 1
         self.assertIsNone(knock.session(token))
+
+    def test_idle_limit(self):
+        with knock.configuring() as c: c["days"] = 2
+        got = call("/verify", self.frame()[1])[1]; cookie = f"knock={got['token']}"; start = time.time()
+        self.assertEqual(got["max_age"], knock.MAX_DAYS * 86400)  # a short idle limit must not end a cookie in use
+        def after(days):
+            with unittest.mock.patch.object(knock.time, "time", return_value=start + days * 86400): return call("/check", cookie=cookie)[0]
+        self.assertEqual([after(d) for d in (1.5, 3, 4.5, 6.6)], [200, 200, 200, 401])
 
     def test_trust_never_hears_the_server_itself(self):
         seen = []
@@ -204,6 +221,182 @@ class Test(unittest.TestCase):
         with unittest.mock.patch("builtins.input", side_effect=["yes", "55"]):  # a bot in use is never read from
             self.assertEqual(knock.find_chat({"server": CHAT, "token": "T"}), "55")
         self.assertEqual(Messenger.got, [])
+
+    APP = "http://10.0.0.5:3000"
+
+    def frame(self, **more):
+        knock.set_addresses("first", [self.APP]); who = {"app": "first", "origin": self.APP}
+        status, j, _ = page("/api/send", who); self.assertEqual(status, 200, j)
+        code = re.search(r"\b\d{6}\b", BOX.read_text()).group()
+        return page("/api/verify", {**who, "request": j["request"], "code": code, **more})
+
+    def test_login_frame(self):
+        self.assertIn("Your first code is", (self.frame(), BOX.read_text())[1])
+        knock.Handler.codes = knock.Codes(); status, j, headers = self.frame()
+        self.assertEqual(status, 200); self.assertEqual(list(j), ["grant"]); self.assertNotIn("Set-Cookie", headers)
+        self.assertEqual(call("/verify", j, key="second")[0], 401)  # only for the app it was made for
+        status, got = call("/verify", j); self.assertEqual(status, 200)
+        self.assertEqual(call("/check", cookie=f"knock={got['token']}", key="second")[1]["device"], "Chrome on Android")
+        self.assertEqual(call("/verify", j)[0], 401)  # once
+        knock.Handler.codes = knock.Codes(); j = self.frame()[1]
+        with unittest.mock.patch.object(knock.time, "time", return_value=time.time() + knock.GRANT_SECONDS + 1): self.assertEqual(call("/verify", j)[0], 401)
+
+    def test_no_code_when_already_signed_in(self):
+        got = call("/verify", self.frame()[1])[1]; mine = f"knock={got['token']}"; who = {"app": "first", "origin": self.APP}
+        def send(cookie, **more):
+            knock.Handler.codes = knock.Codes(); BOX.write_text(""); j = page("/api/send", {**who, **more}, cookie)[1]
+            self.assertEqual("signed_in" in j, not BOX.read_text()); return "signed_in" in j
+        self.assertTrue(send(mine)); self.assertFalse(send(mine, anyway=True)); self.assertFalse(send("")); self.assertFalse(send("knock=wrong"))
+        self.assertEqual(call("/signout", {}, mine)[0], 200); self.assertFalse(send(mine))  # signed out of this app
+        self.assertFalse(send(self.owner().replace("knock-manage=", "knock=")))
+
+    def test_frame_only_for_registered_addresses(self):
+        path = "/login?app={}&origin={}"
+        self.assertEqual(page(path.format("first", self.APP), raw=True)[0], 403)
+        knock.set_addresses("first", ["http://10.0.0.5:3000/", "HTTPS://Photos.home:443"])
+        status, _, h = page(path.format("first", self.APP), raw=True)
+        self.assertEqual(status, 200); self.assertTrue(h["Content-Security-Policy"].endswith("frame-ancestors " + self.APP))
+        self.assertEqual(page(path.format("first", "https://photos.home"), raw=True)[0], 200)
+        for app, origin in (("second", self.APP), ("first", "http://10.0.0.6:3000"), ("first", "*"), ("first", ""), ("nope", self.APP), ("/manage", self.APP)):
+            self.assertEqual(page(path.format(app, origin), raw=True)[0], 403)
+            self.assertEqual(page("/api/send", {"app": app, "origin": origin})[0], 403); self.assertEqual(page("/api/verify", {"app": app, "origin": origin})[0], 403)
+        for bad in ("*", "http://a b", "http://x/;script-src *", "javascript://x", "http://x;", "x"):
+            with self.assertRaises(knock.Problem): knock.set_addresses("first", [bad])
+
+    def test_app_calls_on_the_page_address(self):
+        def there(path, body=None, key="good"):
+            with unittest.mock.patch(f"{__name__}.PORT", PAGE): return call(path, body, key=key)
+        for path, body in (("/check", None), ("/info", None), ("/send", {}), ("/verify", {}), ("/signout", {})): self.assertEqual(there(path, body, "bad")[0], 403)
+        self.assertEqual(there("/info")[1]["frame"], None); knock.set_addresses("first", [self.APP]); self.assertEqual(there("/info")[1]["frame"], None)
+        for ui, url in (({"host": "10.0.0.2"}, "http://10.0.0.2:8341"), ({"host": "0.0.0.0", "url": "https://k.home/"}, "https://k.home"), ({"host": "0.0.0.0"}, None)):
+            with knock.configuring() as c: c["ui"] = ui
+            self.assertEqual(there("/info")[1]["frame"], url and {"url": url, "addresses": [self.APP]})
+        self.assertEqual(there("/send", {})[0], 200)
+
+    def owner(self):
+        knock.Handler.codes = knock.Codes(); status, j, _ = page("/api/send", {}); self.assertEqual(status, 200, j)
+        self.assertIn("Knock settings", BOX.read_text())
+        status, _, h = page("/api/verify", {"request": j["request"], "code": re.search(r"\b\d{6}\b", BOX.read_text()).group()}); self.assertEqual(status, 200)
+        self.assertIn("HttpOnly; SameSite=Strict", h["Set-Cookie"]); return h["Set-Cookie"].split(";")[0]
+
+    def test_page_needs_its_own_sign_in(self):
+        request, code = self.ask(); app = self.verify(code, request)[1]["token"]
+        for cookie in ("", "panel=yes", f"knock={app}", f"knock-manage={app}"):
+            self.assertEqual(page("/api/state", cookie=cookie)[0], 401); self.assertEqual(page("/api/docs/LOGIN.md", cookie=cookie)[0], 401)
+            for action in knock.Page.ACTIONS: self.assertEqual(page(action, {}, cookie)[0], 401, action)
+            self.assertIn("Manage Knock", page("/", cookie=cookie, raw=True)[1])
+        mine = self.owner(); self.assertEqual(page("/api/state", cookie=mine)[0], 200)
+        self.assertEqual(call("/check", cookie=mine.replace("-manage", ""))[0], 401)  # nor does it open apps
+        for origin, kind in (("http://127.0.0.1:1", "application/json"), ("null", "application/json"), (None, "text/plain")):
+            self.assertEqual(page("/api/spare", {}, mine, origin, kind=kind)[0], 403)
+        for path in ("/api/state/", "/docs/../knock.py", "/api/docs/CLAUDE.local.md", "/config.json"): self.assertEqual(page(path, cookie=mine)[0], 404)
+        with knock.editing() as d: d["sessions"][knock.digest(mine.split("=")[1])]["created"] -= knock.MANAGE_SECONDS + 1
+        self.assertEqual(page("/api/state", cookie=mine)[0], 401)
+
+    def test_manage(self):
+        mine = self.owner()
+        def do(action, want=200, **data):
+            status, j, _ = page("/api/" + action, data, mine); self.assertEqual(status, want, j); return j
+        def state(): return page("/api/state", cookie=mine)[1]
+        key = do("app-add", name="New", addresses="http://a:1, http://b")["key"]
+        self.assertEqual(call("/info", key=key)[1]["app"], "New"); self.assertEqual(state()["apps"][-1], {"name": "New", "addresses": ["http://a:1", "http://b"]})
+        do("app-add", 409, name="New"); do("app-add", 400, name="/manage"); do("app-add", 400, name="Bad", addresses="nonsense")
+        do("app-address", name="New", addresses=""); do("app-address", 404, name="Nope"); do("app-remove", name="New"); self.assertEqual(call("/info", key=key)[0], 403)
+        do("channel-add", 400, name="Evil", type="command", command="true"); do("channel-add", 400, name="File", type="ntfy", server="file:///etc", topic="x")
+        do("channel-add", 400, name="Half", type="telegram", token="T0KEN")
+        do("channel-add", name="Phone", type="ntfy", server=CHAT, topic="secret-topic", token="T0KEN"); do("channel-test", name="Phone"); do("channel-default", name="Phone")
+        self.assertEqual([c["name"] for c in state()["channels"]], ["Phone", "Bot"]); do("channel-remove", name="Phone"); do("channel-remove", 409, name="Bot")
+        do("settings", 400, message="none", days=3); do("settings", 400, message="{code}", days=True); do("settings", 400, message="{code}", days=91)
+        do("settings", message="Hi {code}", days=3); self.assertEqual((state()["message"], state()["days"]), ("Hi {code}", 3))
+        spare = do("spare")["code"]; token = self.verify(spare)[1]["token"]
+        other = next(b for b in state()["browsers"] if not b["manage"]); do("signout", 404, id=""); do("signout", id=other["id"])
+        self.assertEqual(call("/check", cookie=f"knock={token}")[0], 401)
+        knock.new_session("x", "-"); self.assertEqual(do("signout", all=True)["signed_out"], 1)
+        kept = knock.LOG.read_text() + json.dumps(state())
+        for secret in (key, spare, spare.replace(" ", ""), token, mine.split("=")[1], "T0KEN", "secret-topic"): self.assertNotIn(secret, kept)
+        self.assertEqual(knock.LOG.stat().st_mode & 0o777, 0o600)
+        do("leave"); self.assertEqual(page("/api/state", cookie=mine)[0], 401)
+
+    def test_first_setup(self):
+        with knock.configuring() as c: c["channels"], c["ui"] = {}, {"host": "10.0.0.2", "port": 9000}
+        def run(*a): return subprocess.run([sys.executable, "knock.py", "setup", *a], capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout
+        out = run("--first"); self.assertIn("http://10.0.0.2:9000", out); code = re.search(r"\d{4} \d{4}", out).group()
+        status, _, h = page("/api/verify", {"code": code}); self.assertEqual(status, 200); mine = h["Set-Cookie"].split(";")[0]
+        self.assertEqual(page("/api/verify", {"code": code})[0], 401)  # once
+        self.assertEqual(page("/api/channel-add", {"name": "Phone", "type": "ntfy", "server": CHAT, "topic": "t"}, mine)[0], 200)
+        self.assertEqual(run("--first"), ""); self.assertIn("Code", run())  # later it still gets the owner in
+
+    def test_edit_messenger(self):
+        mine = self.owner()
+        def do(action, want=200, **data):
+            status, j, _ = page("/api/" + action, data, mine); self.assertEqual(status, want, j); return j
+        def saved(): return knock.config()["channels"]
+        do("channel-add", name="Phone", type="ntfy", server=CHAT, topic="secret", token="T0KEN"); sent = len(Messenger.got)
+        do("channel-edit", old="Phone", name="My phone", server=CHAT); self.assertEqual(len(Messenger.got), sent)  # only a name: no test
+        self.assertEqual(saved()["My phone"], {"type": "ntfy", "server": CHAT, "topic": "secret", "token": "T0KEN"}); self.assertEqual(list(saved()), ["Bot", "My phone"])
+        do("channel-edit", 400, old="My phone", name="My phone", server="http://127.0.0.1:1"); self.assertEqual(len(Messenger.got), sent)  # the token stays home
+        do("channel-edit", old="My phone", name="My phone", server=CHAT, topic="other"); self.assertEqual(Messenger.got[-1][1:3], ("/other", "Bearer T0KEN"))
+        do("channel-edit", 409, old="My phone", name="Bot", server=CHAT); do("channel-edit", 404, old="Nope", name="x")
+        do("channel-edit", old="Bot", name="Mine", type="command", command="true"); self.assertEqual(saved()["Mine"]["command"][0], "sh")  # a command only gets a new name
+
+    def test_telegram_chats(self):
+        mine, real = self.owner(), knock.telegram; token = "123:ABC"
+        def ask(**data): return page("/api/telegram-chats", data, mine)
+        with unittest.mock.patch.object(knock, "telegram", lambda c, *a: real({**c, "server": CHAT}, *a)):
+            before = len(Messenger.got); self.assertEqual(ask(token=token)[0], 400); self.assertEqual(ask(token="../x", unused=True)[0], 400)
+            self.assertEqual(len(Messenger.got), before)  # never reads a bot that may be in use
+            self.assertEqual(ask(token=token, unused=True)[1], {"chats": [{"id": "77", "name": "Bo"}]})
+            with unittest.mock.patch.object(Messenger, "status", 409): status, j, _ = ask(token=token, unused=True); self.assertEqual(status, 502); self.assertNotIn(token, j["error"])
+
+    def test_trust_from_the_page(self):
+        mine = self.owner()
+        def add(name, url): return page("/api/trust-add", {"name": name, "url": url}, mine)[0]
+        self.assertEqual(add("Open", f"{CHAT}/"), 400)  # not a page that can say no
+        with unittest.mock.patch.object(Other, "do_GET", lambda h: (h.send_response(200), h.send_header("Content-Length", "0"), h.end_headers())): self.assertEqual(add("Open", f"http://127.0.0.1:{OTHER}/"), 400)
+        for name, url in (("code", f"http://127.0.0.1:{OTHER}/"), ("x", "file:///etc/passwd"), ("x", "http://127.0.0.1:1/"), ("x", "http://a b/")): self.assertEqual(add(name, url), 400)
+        self.assertEqual(list(knock.config()["trust"]), ["Panel"]); self.assertEqual(add("Two", f"http://127.0.0.1:{OTHER}/"), 200); self.assertEqual(add("Two", f"http://127.0.0.1:{OTHER}/"), 409)
+        for name in ("Panel", "Two"): self.assertEqual(page("/api/trust-remove", {"name": name}, mine)[0], 200)
+        self.assertEqual(call("/check", cookie="panel=yes")[0], 401)
+
+    def test_new_key_and_resume(self):
+        mine = self.owner(); key = page("/api/app-key", {"name": "first"}, mine)[1]["key"]
+        self.assertEqual(call("/info")[0], 403); self.assertEqual(call("/info", key=key)[0], 200); self.assertEqual(page("/api/app-key", {"name": "nope"}, mine)[0], 404)
+        knock.Handler.codes.wrong = [time.time()] * knock.WRONG; self.assertTrue(page("/api/state", cookie=mine)[1]["paused"])
+        page("/api/resume", {}, mine); self.assertFalse(page("/api/state", cookie=mine)[1]["paused"])
+
+    def test_move_the_page(self):
+        mine = self.owner(); busy = knock.Server(("127.0.0.1", 0), knock.Page); free = knock.Server(("127.0.0.1", 0), knock.Page); port = free.server_address[1]; free.server_close()
+        def move(**data): return page("/api/address", {"host": "127.0.0.1", "url": "", **data}, mine)
+        for bad in ({"port": "9000"}, {"port": 80}, {"port": 9000, "host": "8.8.8.8"}, {"port": 9000, "url": "nonsense"}): self.assertEqual(move(**bad)[0], 400)
+        self.assertEqual(move(port=busy.server_address[1])[0], 409); self.assertNotIn("ui", knock.config()); busy.server_close()
+        self.assertEqual(move(port=port)[1]["url"], f"http://127.0.0.1:{port}")
+        with unittest.mock.patch(f"{__name__}.PAGE", port): self.assertEqual(page("/api/state", cookie=mine)[1]["ui"]["port"], port)
+        self.assertEqual(move(port=port, url="https://knock.home/")[1]["url"], "https://knock.home")
+
+    def test_shows_which_apps_a_browser_uses(self):
+        request, code = self.ask(); cookie = f"knock={self.verify(code, request)[1]['token']}"; mine = self.owner()
+        def seen(): return next((b["app"], b["apps"]) for b in page("/api/state", cookie=mine)[1]["browsers"] if not b["manage"])
+        self.assertEqual(seen(), ("first", ["first"]))
+        call("/check", cookie=cookie, key="second"); self.assertEqual(seen(), ("first", ["first", "second"]))
+        before = knock.STATE.stat().st_mtime_ns; call("/check", cookie=cookie, key="second"); self.assertEqual(knock.STATE.stat().st_mtime_ns, before)
+        call("/signout", {}, cookie); self.assertEqual(seen(), ("first", ["second"]))
+
+    def test_quiet_when_nothing_happened(self):
+        knock.LOG.unlink(missing_ok=True)
+        subprocess.run([sys.executable, "knock.py", "signout", "nobody"], capture_output=True); self.assertEqual(knock.history(), [])
+        with unittest.mock.patch("socketserver.BaseServer.handle_error") as loud:
+            for error, count in ((ConnectionResetError, 0), (ValueError, 1)):
+                try: raise error
+                except error: knock.Server.handle_error(None, None, None) if error is ConnectionResetError else knock.Server.handle_error(object.__new__(knock.Server), None, None)
+                self.assertEqual(loud.call_count, count)
+
+    def test_history(self):
+        knock.LOG.unlink(missing_ok=True); request, code = self.ask()
+        self.verify("000000" if code != "000000" else "111111", request); self.verify(code, request)
+        self.assertEqual([e["what"] for e in knock.history()], ["in", "wrong", "sent"]); self.assertNotIn(code, knock.LOG.read_text())
+        with unittest.mock.patch.multiple(knock, LOG_BYTES=500, LOG_KEEP=5):
+            for i in range(50): knock.record("changed", text=str(i))
+        self.assertLess(knock.LOG.stat().st_size, 700); self.assertEqual(knock.history()[0]["text"], "49")
 
 
 unittest.main()

@@ -1,6 +1,8 @@
 # The Knock protocol
 
-How an app signs its users in through Knock. Any language will do: it is five HTTP calls with JSON. For the page itself, see [LOGIN.md](LOGIN.md).
+How an app signs its users in through Knock. Any language will do: it is HTTP calls with JSON. With [Sign in with Knock](LOGIN.md#sign-in-with-knock) an app needs only `/verify`, `/check` and `/signout`; with a login page of its own, also `/send`.
+
+**Ask the app's owner first which way they want:** Knock's login as a pop-up over the app, or [a login page of their own](LOGIN.md#a-login-page-of-your-own).
 
 **If the app already has a login, add Knock next to it as another option. Don't replace it.** [How to do that](LOGIN.md#adding-knock-to-an-app-that-already-has-a-login).
 
@@ -8,7 +10,7 @@ How an app signs its users in through Knock. Any language will do: it is five HT
 
 | Part | Role |
 |---|---|
-| **Browser** | Shows the app's login. Never talks to Knock. |
+| **Browser** | Shows the app's login, or Knock's in a frame. Never sees the app key. |
 | **App server** | Holds the app key, makes every call below, sets the cookie. |
 | **Knock** | Makes and checks codes, keeps sessions, chooses the messenger. |
 | **Messenger** | Brings the code to the user: Telegram, Matrix, ntfy or any command. Set up in Knock; apps only see its name. |
@@ -75,14 +77,22 @@ Checks a code and starts a session.
 `200`:
 
 ```json
-{ "token": "…", "cookie": "knock", "max_age": 2592000 }
+{ "token": "…", "cookie": "knock", "max_age": 7776000 }
 ```
 
 Set it in the browser, and keep the token nowhere else:
 
     Set-Cookie: <cookie>=<token>; Path=/; Max-Age=<max_age>; HttpOnly; SameSite=Strict
 
-`401` means the code is wrong, used or expired. An 8-digit spare code, made with `knock code`, needs no `request`.
+**With the login frame**, send what it gave you instead. Knock already knows the browser:
+
+```json
+{ "grant": "…" }
+```
+
+The answer is the same. A grant works once, within 60 seconds, and only with the key of the app it was made for.
+
+`401` means the code or the grant is wrong, used or expired. An 8-digit spare code, made with `knock code`, needs no `request`.
 
 ## GET /check
 
@@ -108,13 +118,32 @@ Signs this browser out of **your app only**; its other apps stay signed in. Pass
 
 `{"all": true}` ends the code sessions of every browser, in every app.
 
+## The login frame
+
+Knock's page server (port 8341, `ui` in its config) has these for browsers. `knock.js` does all of this for you.
+
+| | |
+|---|---|
+| `GET /knock.js` | The script an app's login page loads |
+| `GET /login?app=NAME&origin=ORIGIN` | The login, for an iframe. `403` unless the owner registered `ORIGIN` for that app; no other page can show it. |
+
+The frame tells the page around it, with `postMessage` and only at that origin:
+
+- `{"knock": "grant", "grant": "…"}`: the code was right. Post the grant to your own server.
+- `{"knock": "ready"}`: the login is there. If this doesn't come, take the frame away again.
+- `{"knock": "signed-in"}`: this browser is signed in to your app already, so no code was sent. Reload the page. This happens when a link in another app or site opened yours: the browser then holds the cookie back once.
+- `{"knock": "close"}`: the user closed it.
+
+Check `event.origin` and `event.source`. Answer `{"knock": "error", "error": "text"}` to show an error in the frame.
+
 ## GET /info
 
 ```json
-{ "app": "My panel", "channels": ["Telegram", "Phone"], "cookie": "knock", "max_age": 2592000 }
+{ "app": "My panel", "channels": ["Telegram", "Phone"], "cookie": "knock", "max_age": 7776000,
+  "frame": { "url": "http://192.168.1.10:8341", "addresses": ["http://192.168.1.10:3000"] } }
 ```
 
-The first channel is the default. `GET /health` answers `{"ok": true}` and needs no key.
+The first channel is the default. `frame` says where the login frame is and from which addresses your app may open it, or is `null`. If the page is open at another address, offer your other login there. `GET /health` answers `{"ok": true}` and needs no key.
 
 ## Statuses
 
@@ -144,6 +173,7 @@ The first channel is the default. `GET /health` answers `{"ok": true}` and needs
 2. Let nobody in through Knock without a `200` from `/check`. An existing login of the app keeps working beside it.
 3. Refuse changes whose `Origin` is not its own. Browsers share cookies between ports of one host, so other apps' pages send the same cookie.
 4. Take `agent` and `address` from the connection, not from what the page claims.
+5. Accept a grant only in a `POST` with a JSON body and your own `Origin`, and never log it.
 
 ## Try it
 

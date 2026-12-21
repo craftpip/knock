@@ -12,3 +12,4 @@ systemctl --user enable -q knock
 systemctl --user restart knock
 sleep 1
 systemctl --user is-active knock
+"$DIR/knock.py" setup --first   # says nothing once a messenger is set up

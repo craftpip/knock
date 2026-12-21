@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Knock</title>
+<link rel="icon" href="/icon.svg">
+<style>
+@font-face{font-family:Sora;src:url(/font.woff2) format("woff2");font-weight:400 800;font-display:swap}
+:root{color-scheme:light dark;--ink:#111;--paper:#fff;--back:#f6f6f7;--soft:#5a5a60;--pale:#eeeef0;--line:#e1e1e5;--edge:#8a8a92;--bad:#b3261e;--good:#1b7a3d}
+@media(prefers-color-scheme:dark){:root{--ink:#f2f2f3;--paper:#1a1a1c;--back:#111113;--soft:#a9a9b1;--pale:#29292c;--line:#303034;--edge:#77777f;--bad:#ff9a92;--good:#7fd49b}}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{overflow-y:scroll}
+body{margin:0;background:var(--back);color:var(--ink);font:400 14.5px/1.5 system-ui,"Segoe UI",Roboto,"Noto Sans",sans-serif}
+.in{display:grid;grid-template-columns:212px minmax(0,1fr);min-height:100vh}
+aside{position:sticky;top:0;display:flex;flex-direction:column;height:100vh;padding:22px 14px 16px;background:var(--paper);border-right:1px solid var(--line)}
+aside img{display:block;height:30px;margin:0 10px 26px}
+nav{display:grid;gap:2px}nav a,#leave{padding:8px 12px;border:0;border-radius:7px;background:none;color:var(--soft);font-weight:500;text-align:left;text-decoration:none}nav a:hover,#leave:hover{background:var(--pale);color:var(--ink)}nav a[aria-current]{background:var(--pale);color:var(--ink);font-weight:600}#leave{margin-top:auto}
+main{width:100%;max-width:960px;padding:30px 36px 80px}
+h1,h2,h3{margin:0;font-family:Sora,system-ui,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.3}h1{font-size:21px}h2{margin-top:40px;font-size:16.5px}h3{margin-top:24px;font-size:14.5px}
+p{margin:4px 0 0;max-width:68ch;color:var(--soft)}a{color:inherit;text-underline-offset:3px}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+.b{min-height:34px;padding:5px 13px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);font-weight:500;white-space:nowrap}.b:hover:enabled{border-color:var(--edge)}.b.main{border-color:var(--ink);background:var(--ink);color:var(--paper)}.b.main:hover:enabled{opacity:.88}.b.bad{color:var(--bad)}.b.bad:hover:enabled{border-color:var(--bad)}dialog .b.bad{border-color:var(--bad);background:var(--bad);color:var(--paper)}
+.list,.log{margin-top:16px;border:1px solid var(--line);border-radius:10px;background:var(--paper);overflow:hidden}.list>p,.log>p{padding:16px 18px;margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:12px 18px}.row+.row{border-top:1px solid var(--line)}.row>div:first-child{flex:1 1 260px}.row b{font-weight:600;overflow-wrap:anywhere}.row small{display:block;color:var(--soft);font-size:13px;overflow-wrap:anywhere}.acts{display:flex;flex-wrap:wrap;gap:8px}
+.tag{display:inline-block;margin-left:8px;padding:0 8px;border-radius:5px;background:var(--pale);color:var(--soft);font-size:12px;font-weight:500;line-height:20px}
+.tag.app{color:var(--ink);font-weight:600}
+.head{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.log .row{display:grid;grid-template-columns:62px minmax(0,1.1fr) minmax(0,1.4fr);gap:2px 14px;padding:9px 18px}.log .row>div{display:contents}.log time{order:-1;color:var(--soft);font-variant-numeric:tabular-nums}.log b{font-weight:500}.log .row small{font-size:inherit}.log .no b{color:var(--bad)}.day{padding:7px 18px;background:var(--pale);color:var(--soft);font-size:13px;font-weight:600}.row+.day{border-top:1px solid var(--line)}
+.chips{display:inline-flex;flex-wrap:wrap;gap:2px;margin-top:14px;padding:3px;border-radius:9px;background:var(--pale)}.chips button{min-height:30px;padding:3px 13px;border:0;border-radius:6px;background:none;color:var(--soft);font-weight:500}.chips button:hover{color:var(--ink)}.chips [aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 2px #0002}
+form{display:grid;gap:16px;max-width:560px;margin-top:16px;padding:20px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}dialog form{padding:0;border:0}label{display:grid;gap:4px;font-weight:600}label small{color:var(--soft);font-weight:400;font-size:13px}
+input,textarea,select{width:100%;min-height:38px;padding:7px 11px;border:1px solid var(--edge);border-radius:7px;background:var(--paper);font-weight:400}textarea{min-height:76px;resize:vertical}input:focus,textarea:focus,select:focus{border-color:var(--ink);outline:1px solid var(--ink)}
+form .b{justify-self:start}.warn{margin:0 0 22px;padding:12px 16px;border:1px solid var(--bad);border-radius:10px;background:var(--paper);color:var(--ink);max-width:none}
+.step{margin:0 0 6px;font-size:13px;font-weight:600}.how{margin:0;padding-left:20px;color:var(--soft)}.how li{margin:3px 0}.found{display:flex;flex-wrap:wrap;gap:8px}.found:empty{display:none}.copy{margin-top:8px}.next{margin-top:20px}.gap{margin-top:10px}
+.error{color:var(--bad);font-weight:500;margin:0}.error:empty{display:none}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+dialog{width:min(580px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;padding:24px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);box-shadow:0 20px 60px #0005}dialog::backdrop{background:#0007}dialog h2{margin:0}dialog h2.or{margin-top:32px}dialog .acts{margin-top:22px}
+pre{margin:10px 0 0;padding:12px 15px;border-radius:8px;background:var(--pale);font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto}pre.key{white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}pre.big{font-size:26px;text-align:center}
+code{font:.92em ui-monospace,Menlo,Consolas,monospace;background:var(--pale);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}pre code{padding:0;background:none;font:inherit;overflow-wrap:normal}
+.doc{max-width:780px;overflow-wrap:anywhere}.doc pre{overflow-wrap:normal}.doc h1{margin-top:22px}.doc p{margin-top:8px}.doc li{margin:5px 0;color:var(--soft)}.doc ul,.doc ol{padding-left:22px}.doc .t{overflow-x:auto;margin-top:14px}.doc table{border-collapse:collapse;font-size:14px}.doc td,.doc th{padding:8px 16px 8px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;min-width:90px}.doc td code{overflow-wrap:normal}.doc blockquote{margin:14px 0 0;padding:2px 16px 10px;border-left:3px solid var(--edge)}.doc strong{color:var(--ink)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:calc(100vw - 32px);padding:10px 18px;border-radius:8px;background:var(--ink);color:var(--paper);font-weight:500;box-shadow:0 8px 24px #0004}#toast:empty{display:none}
+@media(max-width:759px){.in{display:block}aside{position:static;display:grid;grid-template-columns:1fr auto;align-items:center;height:auto;padding:12px 14px 8px;border-right:0;border-bottom:1px solid var(--line)}aside img{height:28px;margin:0 4px}#leave{order:1;margin:0}nav{order:2;grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0;margin-top:8px}nav a{padding:11px 6px;font-size:14px}main{padding:22px 14px 60px}.row,.day{padding-left:14px;padding-right:14px}
+.log .row{grid-template-columns:52px minmax(0,1fr);padding:9px 14px}.log .row small{grid-column:2}}
+@media(pointer:coarse){.b,input,select{min-height:44px}input,textarea,select{font-size:16px}.chips button{min-height:38px}}
+</style>
+</head>
+<body>
+<div class="in">
+<aside>
+<a href="#logins"><picture><source media="(prefers-color-scheme:dark)" srcset="/logo-dark.svg"><img src="/logo.svg" alt="Knock"></picture></a>
+<nav id="nav"><a href="#logins">Logins</a><a href="#apps">Apps</a><a href="#messengers">Messengers</a><a href="#settings">Settings</a><a href="#docs">Docs</a></nav>
+<button id="leave">Sign out</button>
+</aside>
+<main id="main"></main>
+</div>
+<dialog id="dialog"></dialog>
+<div id="toast" role="status"></div>
+<script>
+const $ = id => document.getElementById(id);
+let state, filter = "all", doc = "LOGIN.md";
+let guide = 0;   // the step of the first setup; 0 when it is done
+try { guide = Number(sessionStorage.getItem("knock-guide")) || 0; } catch {}
+function step(n) { guide = n; try { n ? sessionStorage.setItem("knock-guide", n) : sessionStorage.removeItem("knock-guide"); } catch {} show(); scrollTo(0, 0); }
+
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) k in e && k !== "list" ? e[k] = v : v !== false && e.setAttribute(k, v);
+  e.append(...kids.flat().filter(k => k || k === 0));
+  return e;
+}
+async function call(path, body) {
+  let r;
+  try { r = await fetch(path, body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
+  catch { throw Error("Can’t reach Knock. Check your connection and try again."); }
+  if (r.status === 401) { location.reload(); return new Promise(() => {}); }
+  if (path.startsWith("/api/docs/") && r.ok) return r.text();
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Error(j.error || "Something went wrong.");
+  return j;
+}
+let fading;
+function toast(text) { $("toast").textContent = text; clearTimeout(fading); fading = setTimeout(() => $("toast").textContent = "", 5000); }
+async function load() { state = await call("/api/state"); }
+/* Run an action, then show the new state. */
+async function run(button, path, body, done) {
+  button.disabled = true;
+  try { const j = await call(path, body); await load(); show(); if (done) toast(done); return j; }
+  catch (e) { toast(e.message); } finally { button.disabled = false; }
+}
+function box(title, kids, ...acts) {
+  const d = $("dialog");
+  d.replaceChildren(h("h2", { id: "dt" }, title), ...kids, h("div", { className: "acts" }, ...acts, h("button", { className: "b", onclick: () => d.close() }, acts.length ? "Cancel" : "Done")));
+  d.setAttribute("aria-labelledby", "dt"); d.open || d.showModal();
+}
+const sure = (title, text, label, yes) => box(title, [h("p", {}, text)], h("button", { className: "b bad", onclick: async e => { await yes(e.target); $("dialog").close(); } }, label));
+const b = (label, onclick, className = "b") => h("button", { className, type: "button", onclick }, label);
+const row = (title, small, ...acts) => h("div", { className: "row" }, h("div", {}, h("b", {}, title), small), h("div", { className: "acts" }, acts));
+const field = (label, hint, input) => h("label", {}, label, hint && h("small", {}, hint), input);
+function form(kids, label, submit) {
+  const error = h("p", { className: "error", role: "alert" }), go = h("button", { className: "b main" }, label);
+  return h("form", { onsubmit: async e => {
+    e.preventDefault(); go.disabled = true; go.textContent = "Saving…"; error.textContent = "";
+    try { await submit(Object.fromEntries(new FormData(e.target))); } catch (x) { error.textContent = x.message; }
+    go.disabled = false; go.textContent = label;
+  } }, kids, error, go);
+}
+/* Text to copy. The page is often plain http, where browsers have no clipboard API. */
+function copyable(text, className = "") {
+  const pre = h("pre", { className }, text), button = b("Copy", () => {
+    getSelection().selectAllChildren(pre);
+    button.textContent = document.execCommand("copy") ? "Copied" : "Press Ctrl+C"; setTimeout(() => button.textContent = "Copy", 2500);
+  }, "b copy");
+  return h("div", {}, pre, button);
+}
+const ago = s => { const m = (Date.now() / 1000 - s) / 60; return m < 70 ? "in the last hour" : m < 2880 ? `${Math.round(m / 60)} hours ago` : `${Math.round(m / 1440)} days ago`; };
+const day = s => { const d = new Date(s * 1000), t = new Date(), y = new Date(); y.setDate(y.getDate() - 1); return d.toDateString() === t.toDateString() ? "Today" : d.toDateString() === y.toDateString() ? "Yesterday" : d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }); };
+
+const SAY = {
+  in: e => [`Signed in to ${e.app}`, `${e.device} · ${e.address}${e.spare ? " · with a spare code" : ""}`],
+  wrong: e => [`Wrong code for ${e.app}`, `${e.device} · ${e.address}`],
+  sent: e => [`Code sent for ${e.app}`, `through ${e.channel}`],
+  failed: e => [`Code for ${e.app} could not be sent`, `through ${e.channel}`],
+  paused: () => ["Codes paused", "Too many wrong codes in a day"],
+  out: e => [`Signed out of ${e.app}`, e.device],
+  removed: e => [`${e.device || "A browser"} was signed out`, `from ${e.app}`],
+  ended: e => ["All browsers were signed out", `from ${e.app}`],
+  changed: e => [e.text],
+};
+const GROUPS = { all: () => true, in: e => e.what === "in", no: e => ["wrong", "failed", "paused"].includes(e.what) };
+
+const VIEWS = {
+  logins() {
+    const others = state.browsers.filter(x => !(x.here && x.manage)), events = state.log.filter(e => SAY[e.what] && GROUPS[filter](e));
+    let last;
+    return [
+      state.paused && h("p", { className: "warn" }, "Codes are paused: there were 20 wrong ones in a day. If that was you, resume them. If not, someone is guessing: look at the history below. ",
+        b("Resume codes", e => run(e.target, "/api/resume", {}, "Codes work again"))),
+      h("div", { className: "head" }, h("div", {}, h("h1", {}, "Signed in now"), h("p", {}, "Each browser, with the apps it opened. Signing it out ends its login in all of them.")),
+        others.length > 0 && b("Sign out all others", () => sure("Sign out all other browsers?", "Each one needs a new code to get back in. This page stays open.", "Sign them out", x => run(x, "/api/signout", { all: true }, "Signed out")))),
+      h("div", { className: "list" }, state.browsers.map(x => row(x.device, [...(x.manage ? ["Knock settings"] : x.apps).map(a => h("span", { className: "tag app" }, a)),
+        h("small", {}, `${x.here ? "This browser · " : ""}${x.address} · signed in ${x.app ? `through ${x.app} ` : ""}on ${new Date(x.created * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short" })} · used ${ago(x.seen)}${x.out.length ? " · signed out of " + x.out.join(", ") : ""}`)],
+        !(x.here && x.manage) && b("Sign out", e => run(e.target, "/api/signout", { id: x.id }, `${x.device} signed out`))))),
+      h("h2", {}, "History"),
+      h("div", { className: "chips", role: "group", "aria-label": "Show" }, [["all", "Everything"], ["in", "Logins"], ["no", "Problems"]].map(([k, name]) => h("button", { "aria-pressed": String(filter === k), onclick: () => { filter = k; show(); } }, name))),
+      h("div", { className: "log" }, events.length ? events.flatMap(e => {
+        const [title, small] = SAY[e.what](e), d = day(e.at), line = h("div", { className: "row" + (GROUPS.no(e) ? " no" : "") }, h("div", {}, h("b", {}, title), small && h("small", {}, small)), h("time", {}, new Date(e.at * 1000).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })));
+        return d === last ? [line] : [h("div", { className: "day" }, last = d), line];
+      }) : h("p", {}, "Nothing yet."))];
+  },
+  apps() {
+    return [h("h1", {}, "Apps"), h("p", {}, "Each app has its own key. The address is where you open the app in your browser: only those may show Knock’s login."),
+      h("div", { className: "list" }, state.apps.length ? state.apps.map(a => row(a.name, h("small", {}, a.addresses.join(", ") || "No address: uses its own login page"),
+        b("Set up", () => setup(a)), b("Address", () => address(a)),
+        b("New key", () => sure(`A new key for ${a.name}?`, "The old key stops working at once. Nobody can sign in to the app through Knock until it has the new one.", "Make a new key", async x => { const j = await run(x, "/api/app-key", { name: a.name }); if (j) setTimeout(() => setup(a, j.key, true)); })),
+        b("Remove", () => sure(`Remove ${a.name}?`, "Its key stops working, so nobody can sign in to it through Knock. Any other login it has stays.", "Remove", x => run(x, "/api/app-remove", { name: a.name }, `${a.name} removed`)), "b bad"))) : h("p", {}, "No apps yet.")),
+      h("h2", {}, "Add an app"),
+      appForm()];
+  },
+  messengers() {
+    const kinds = { telegram: "Telegram", matrix: "Matrix", ntfy: "ntfy", command: "Command on the server" };
+    return [h("h1", {}, "Messengers"), h("p", {}, "Where your codes arrive. The first one is used unless you pick another at sign-in."),
+      h("div", { className: "list" }, state.channels.map((c, i) => row(c.name, [!i && h("span", { className: "tag" }, "Default"), h("small", {}, kinds[c.type] || c.type)],
+        b("Send a test", e => run(e.target, "/api/channel-test", { name: c.name }, `Test sent through ${c.name}`)),
+        b("Edit", () => edit(c)),
+        i > 0 && b("Make default", e => run(e.target, "/api/channel-default", { name: c.name }, `${c.name} is now the default`)),
+        state.channels.length > 1 && b("Remove", () => sure(`Remove ${c.name}?`, "Codes can no longer be sent through it.", "Remove", x => run(x, "/api/channel-remove", { name: c.name }, `${c.name} removed`)), "b bad")))),
+      h("h2", {}, "Add a messenger"), h("p", {}, "Knock sends a test message first, and saves only if that works."), messenger(async name => { await load(); show(); toast(`${name} added. Check that the test message arrived.`); })];
+  },
+  settings() {
+    return [h("h1", {}, "Settings"),
+      form([field("Message", "What your bot sends. {code} must be in it; {app} and {minutes} are optional.", h("textarea", { name: "message", maxLength: 300, required: true }, state.message)),
+        field("Sign out after (days)", `A browser is signed out after this many days without use, and after ${state.max_days} in any case.`, h("input", { name: "days", type: "number", min: 1, max: state.max_days, required: true, value: state.days }))], "Save",
+        async d => { await call("/api/settings", { message: d.message, days: Number(d.days) }); await load(); toast("Saved"); }),
+      h("h2", {}, "Spare code"), h("p", {}, "Signs in to any app without your messenger. It works once, for 10 minutes. Making a new one ends the last one."),
+      h("p", { className: "gap" }, b("Make a spare code", async e => { const j = await run(e.target, "/api/spare", {}); j && box("Your spare code", [h("pre", { className: "key big" }, j.code), h("p", {}, `Choose “Use a spare code” in the app’s login. It works once, for ${j.minutes} minutes.`)]); })),
+      h("h2", {}, "Address of this page"), h("p", {}, "The login of your apps opens from here too. Apps that load knock.js from a fixed address need the new one."),
+      form([field("Open it at", "", h("select", { name: "host" }, [...new Set([state.ui.host, ...state.places, "127.0.0.1"])].map(p => h("option", { value: p, selected: p === state.ui.host }, p === "127.0.0.1" ? "127.0.0.1 (only on the server itself)" : p === "0.0.0.0" ? "0.0.0.0 (every address)" : p)))),
+        field("Port", "", h("input", { name: "port", type: "number", min: 1024, max: 65535, required: true, value: state.ui.port })),
+        field("Address through a proxy", "Only if browsers reach Knock another way, such as https://knock.home. Otherwise leave it empty.", h("input", { name: "url", value: state.ui.url, autocomplete: "off", inputMode: "url" }))], "Save address",
+        async d => { const { url } = await call("/api/address", { ...d, port: Number(d.port) }); if (url === location.origin) { await load(); return toast("Saved"); }
+          box("The address is saved", [h("p", {}, "Open Knock here from now on. It may ask for a new code. If it doesn’t open, run ", h("code", {}, "knock setup"), " on the server."), h("p", {}, h("a", { href: url }, url))]); }),
+      h("h2", {}, "Other logins Knock accepts"), h("p", {}, "Do you have a panel with a login of its own on the same host? Whoever is signed in there gets into your Knock apps without a code."),
+      state.trust.length > 0 && h("div", { className: "list" }, state.trust.map(t => row(t.name, h("small", {}, t.url),
+        b("Remove", () => sure(`Stop accepting ${t.name}?`, "Browsers signed in only there need a code for your apps.", "Remove", x => run(x, "/api/trust-remove", { name: t.name }, `${t.name} removed`)), "b bad")))),
+      form([field("Name", "", h("input", { name: "name", required: true, maxLength: 30, autocomplete: "off" })),
+        field("Address to ask", "A page of that panel that answers 200 only when you are signed in, and 401 or 403 when not. Knock passes your browser’s cookies on to it.", h("input", { name: "url", required: true, autocomplete: "off", inputMode: "url" }))], "Check and add",
+        async d => { await call("/api/trust-add", d); await load(); show(); toast(`${d.name} added`); })];
+  },
+  start() {
+    const name = state.channels[0]?.name, at = n => h("p", { className: "step" }, `Step ${n} of 3`);
+    if (guide === 1) return [at(1), h("h1", {}, "Connect your messenger"), h("p", {}, "Knock signs you in to your apps with a one-time code. Where should your codes arrive?"),
+      messenger(async () => { await load(); step(2); })];
+    if (guide === 2) return [at(2), h("h1", {}, "Did the message arrive?"), h("p", {}, `Knock sent “Knock knock! Just testing…” through ${name}.`),
+      h("div", { className: "acts next" }, b("Yes, it arrived", () => step(3), "b main"), b("Send it again", e => run(e.target, "/api/channel-test", { name }, "Sent again")), b("No, change the details", () => edit(state.channels[0])))];
+    if (guide === 3) return [at(3), h("h1", {}, "Add your first app"), h("p", {}, "An app you write or can change. You get its key and the two pieces of code it needs."),
+      appForm(() => step(4)), h("p", { className: "next" }, b("Skip for now", () => step(4)))];
+    return [h("h1", {}, "Knock is ready"), h("div", { className: "list" },
+      row("Signing in here", h("small", {}, `Next time, ${name} sends you a code for this page too.`)),
+      row("If your messenger is down", h("small", {}, "Run “knock setup” on the server: it shows a code that lets you in.")),
+      row("Idle browsers", h("small", {}, `Signed out after ${state.days} ${state.days === 1 ? "day" : "days"} without use. You can change that in Settings.`))),
+      h("div", { className: "acts next" }, b("Open Knock", () => { location.hash = "apps"; step(0); }, "b main"))];
+  },
+  docs() {
+    const body = h("article", { className: "doc" });
+    call("/api/docs/" + doc).then(t => body.append(...markdown(t)), e => body.append(h("p", {}, e.message)));
+    return [h("div", { className: "chips" }, [["LOGIN.md", "Add it to an app"], ["PROTOCOL.md", "API"], ["README.md", "About Knock"]].map(([k, name]) => h("button", { "aria-pressed": String(doc === k), onclick: () => { doc = k; show(); } }, name))), body];
+  },
+};
+
+function appForm(after) {
+  return form([field("Name", "You see it in the message: “Your Photos code is…”", h("input", { name: "name", required: true, maxLength: 30, autocomplete: "off" })),
+    field("Address", "Where you open it, such as http://192.168.1.10:3000. Separate several with a space.", h("input", { name: "addresses", autocomplete: "off", inputMode: "url" }))], "Add app", async data => {
+    const { key } = await call("/api/app-add", data); await load(); after ? after() : show(); setup(state.apps.find(a => a.name === data.name.trim()), key);
+  });
+}
+/* The form for a new messenger, or for one that is there: its token and topic are never shown, and stay if left empty. */
+function messenger(after, old) {
+  const HOW = {
+    telegram: ["In Telegram, open @BotFather and send /newbot. It gives you a token. A bot you already have works too: Knock only sends.", "Open your bot and send it any message, so that it may write to you."],
+    matrix: ["Make a separate account that sends the codes.", "Make a room without encryption and invite that account. Only you two should be in it.", "Copy the account’s access token and the room’s ID."],
+    ntfy: ["Install the ntfy app on your phone.", "Subscribe there to the topic below, on the same server."],
+  };
+  const FIELDS = {
+    telegram: [["token", "Bot token", "Such as 123456:ABC…", 1], ["chat", "Chat ID", "In a private chat, your Telegram user ID: a number."]],
+    matrix: [["server", "Homeserver", "Such as https://matrix.org"], ["token", "Access token", "Of the account that sends the codes.", 1], ["room", "Room ID", "Such as !abc:matrix.org"]],
+    ntfy: [["server", "Server", ""], ["topic", "Topic", "Whoever knows it can read your codes, so keep it long and random."], ["token", "Access token", "Only if the topic needs one.", 1]],
+  };
+  const holder = h("div"), random = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18)))).replace(/\+/g, "-").replace(/\//g, "_");
+  const NAMES = { telegram: "Telegram", matrix: "Matrix", ntfy: "ntfy" };
+  const input = (kind, name, secret) => h("input", { name, type: secret ? "password" : "text", autocomplete: secret ? "new-password" : "off",
+    required: !(kind === "ntfy" && secret) && !(old && (secret || name === "topic")),
+    value: old ? old[name] || "" : name === "topic" ? "knock-" + random() : name === "server" && kind === "ntfy" ? "https://ntfy.sh" : "" });
+  /* Telegram never tells a person their ID, so ask the bot who wrote to it. */
+  function finder() {
+    const found = h("div", { className: "found" }), note = h("p", { className: "error", role: "alert" });
+    return [b("Find my chat ID", e => {
+      const { token, chat } = e.target.form.elements, button = e.target;
+      const look = async () => {
+        button.disabled = true; note.textContent = ""; found.replaceChildren();
+        try {
+          const { chats } = await call("/api/telegram-chats", { token: token.value, unused: true });
+          if (chats.length === 1) chat.value = chats[0].id;
+          found.replaceChildren(...chats.map(c => b(`${c.name} (${c.id})`, () => chat.value = c.id)));
+          note.textContent = chats.length ? "" : "Nobody wrote to this bot yet. Send it a message, then try again.";
+        } catch (x) { note.textContent = x.message; }
+        button.disabled = false;
+      };
+      found.replaceChildren(h("span", {}, "Does another program, such as an agent, use this bot?"), b("No, it is new", look),
+        b("Yes", () => { found.replaceChildren(); note.textContent = "Then Knock won’t read its messages, because that would interrupt the other program. Its settings or log often show your ID."; }));
+    }), found, note];
+  }
+  const draw = kind => holder.replaceChildren(...[
+    !old && h("div", { className: "chips", role: "group", "aria-label": "Messenger" }, Object.entries(NAMES).map(([k, t]) => h("button", { type: "button", "aria-pressed": String(k === kind), onclick: () => draw(k) }, t))),
+    form([
+      !old && h("ol", { className: "how" }, HOW[kind].map(t => h("li", {}, t))),
+      field("Name", "You see it at sign-in: “NAME sent you an OTP”.", h("input", { name: "name", required: true, maxLength: 30, autocomplete: "off", value: old ? old.name : state.channels.some(c => c.name === NAMES[kind]) ? "" : NAMES[kind] })),
+      ...(FIELDS[kind] || []).map(([name, label, hint, secret]) => field(label, old && (secret || name === "topic") ? "Leave it empty to keep the one you have." : hint, input(kind, name, secret))),
+      ...(kind === "telegram" ? finder() : []),
+    ].filter(Boolean), kind === "command" ? "Save" : "Send a test and save", async data => { await call(old ? "/api/channel-edit" : "/api/channel-add", { ...data, type: kind, ...(old && { old: old.name }) }); await after(data.name.trim()); }),
+  ].filter(Boolean));
+  draw(old ? old.type : "telegram");
+  return old ? [holder] : [holder, h("p", {}, "Any other messenger: run ", h("code", {}, "knock channel add NAME"), " on the server and choose “command”. This page can’t add commands, because they could run anything there.")];
+}
+function edit(c) {
+  box(`Edit ${c.name}`, messenger(async name => { await load(); show(); $("dialog").close(); toast(`${name} saved`); }, c));
+}
+function address(a) {
+  box(`Where you open ${a.name}`, [form([field("Address", "Such as http://192.168.1.10:3000. Separate several with a space.", h("input", { name: "addresses", value: a.addresses.join(" "), autocomplete: "off" }))], "Save",
+    async d => { await call("/api/app-address", { name: a.name, ...d }); await load(); show(); $("dialog").close(); toast("Saved"); })]);
+}
+function setup(a, key, again) {
+  const tag = `<script src="${location.origin}/knock.js" data-app="${a.name}"\n        data-callback="/knock/callback"><\/script>`;
+  const agent = `Add Knock to this app as an extra login option, next to any login it has. Don't remove or change the existing login. First ask me which way I want: the "Sign in with Knock" pop-up, or a login page of our own. Follow https://github.com/craftpip/knock/blob/main/LOGIN.md and https://github.com/craftpip/knock/blob/main/PROTOCOL.md.
+
+The app's name in Knock is "${a.name}". Its server calls Knock at ${location.origin}, or at http://127.0.0.1:${state.port} on the same machine. Read the app's key from the setting KNOCK_KEY; I put it there myself.`;
+  box(again ? `New key for ${a.name}` : key ? `${a.name} is added` : `Set up ${a.name}`, [
+    key && h("h3", {}, "The app’s key"), key && h("p", {}, "Copy it now: it is shown only this once. Keep it in your server’s settings, never in a page."), key && copyable(key, "key"),
+    ...(again ? [] : [h("h3", {}, "Let your coding agent do it"), h("p", {}, "Save the key as KNOCK_KEY in the app’s settings, then give your agent this:"), copyable(agent, "key"),
+    h("h2", { className: "or" }, "Or do it yourself"),
+    h("h3", {}, "1. On your login page"), copyable(tag),
+    h("h3", {}, "2. On your server"), h("p", {}, "At /knock/callback, swap the grant you are given for a login and set the cookie. Then ask /check on each request. The code is in Docs."),
+    h("pre", {}, `POST http://127.0.0.1:${state.port}/verify\nAuthorization: Bearer <the app’s key>\n{"grant": "…"}`)]),
+    !a.addresses.length && h("p", { className: "error" }, "Add the app’s address first, or the login won’t open."),
+  ].filter(Boolean));
+}
+
+/* Enough Markdown for Knock's own guides. */
+function inline(text) {
+  const out = []; let rest = text, m;
+  while ((m = /`([^`]+)`|\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)]+)\)|\*([^*\s][^*]*)\*/.exec(rest))) {
+    out.push(rest.slice(0, m.index));
+    if (m[1]) out.push(h("code", {}, m[1])); else if (m[2]) out.push(h("strong", {}, inline(m[2]))); else if (m[5]) out.push(h("em", {}, m[5]));
+    else {
+      const file = m[4].split("#")[0], own = ["LOGIN.md", "PROTOCOL.md", "README.md"].includes(file);
+      out.push(own ? h("a", { href: "#docs", onclick: e => { e.preventDefault(); doc = file; show(); scrollTo(0, 0); } }, m[3]) : /^https?:/.test(m[4]) ? h("a", { href: m[4], target: "_blank", rel: "noreferrer" }, m[3]) : m[3]);
+    }
+    rest = rest.slice(m.index + m[0].length);
+  }
+  return [...out, rest];
+}
+function markdown(text) {
+  const out = [], lines = text.split("\n"); let i = 0, m;
+  const cells = l => l.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map(c => inline(c.trim()));
+  while (i < lines.length) {
+    const l = lines[i];
+    if (!l.trim() || /^\s*<(h1|p|img|picture)/.test(l)) i++;
+    else if ((m = /^\s*```/.exec(l))) { const code = []; while (++i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i]); i++; out.push(h("pre", { tabIndex: 0 }, h("code", {}, code.join("\n")))); }
+    else if ((m = /^(#+) (.*)/.exec(l))) { out.push(h("h" + Math.min(m[1].length, 4), {}, inline(m[2]))); i++; }
+    else if (/^    \S/.test(l)) { const code = []; while (i < lines.length && /^    |^$/.test(lines[i])) code.push(lines[i++].slice(4)); out.push(h("pre", { tabIndex: 0 }, h("code", {}, code.join("\n").trimEnd()))); }
+    else if (/^\|/.test(l)) { const rows = []; while (i < lines.length && /^\|/.test(lines[i])) rows.push(lines[i++]); out.push(h("div", { className: "t", tabIndex: 0 }, h("table", {}, rows.filter((_, n) => n !== 1).map((r, n) => h("tr", {}, cells(r).map(c => h(n ? "td" : "th", {}, c))))))); }
+    else if (/^> /.test(l)) { const q = []; while (i < lines.length && /^>/.test(lines[i])) q.push(lines[i++].slice(2)); out.push(h("blockquote", {}, markdown(q.join("\n")))); }
+    else if ((m = /^(-|\d+\.) /.exec(l))) {
+      const items = [], mark = m[1] === "-" ? /^- / : /^\d+\. /;
+      while (i < lines.length && (mark.test(lines[i]) || /^ {2,}\S/.test(lines[i]))) mark.test(lines[i]) ? items.push(lines[i++].replace(mark, "").replace(/^\[ \] /, "☐ ")) : items[items.length - 1] += "\n" + lines[i++].trim();
+      out.push(h(m[1] === "-" ? "ul" : "ol", {}, items.map(t => h("li", {}, inline(t)))));
+    } else { const p = []; while (i < lines.length && lines[i].trim() && !/^(#|\||>|- |\d+\. |\s*```)/.test(lines[i])) p.push(lines[i++]); p.length ? out.push(h("p", {}, inline(p.join(" ")))) : i++; }
+  }
+  return out;
+}
+
+function show() {
+  if (!state.channels.length) guide = 1;
+  $("nav").hidden = !!guide;
+  if (guide) { document.title = "Set up Knock"; return $("main").replaceChildren(...VIEWS.start().flat(2).filter(Boolean)); }
+  const name = location.hash.slice(1) in VIEWS && location.hash !== "#start" ? location.hash.slice(1) : "logins";
+  for (const a of $("nav").children) a.hash === "#" + name ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+  document.title = $("nav").querySelector("[aria-current]").textContent + " · Knock";
+  $("main").replaceChildren(...VIEWS[name]().flat(2).filter(Boolean));
+}
+const refresh = () => load().then(() => { if (!guide && ["", "#logins"].includes(location.hash) && !document.hidden && !$("dialog").open) show(); }).catch(() => {});
+addEventListener("hashchange", () => { show(); scrollTo(0, 0); });
+addEventListener("visibilitychange", () => document.hidden || refresh());
+setInterval(() => document.hidden || refresh(), 20000);
+$("leave").onclick = () => call("/api/leave", {}).then(() => location.reload(), e => toast(e.message));
+load().then(show, e => toast(e.message));
+</script>
+</body>
+</html>
