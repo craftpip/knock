@@ -157,7 +157,7 @@ Knock may have several. To let the user choose, your server reads `channels` fro
 - **Space out codes.** Knock sends at most one every 20 seconds. Disable **Get a new OTP** for that long and show the wait.
 - **Spare codes need no request.** Send `request` as an empty string. Always offer this way in: it is the only one when the messenger is down.
 - **After signing in, reload the page.** The same address now answers with the app, so the user lands where they were going. Clear what you saved.
-- **Signed in elsewhere.** Apps on the same host share the cookie. When the tab becomes visible again, ask your server whether the browser is signed in, and reload if so.
+- **Check before you show it.** When a link in another app or site opens yours, the browser holds the cookie back once. So let the page first ask your server whether the browser is signed in, and reload if so. After that the login stays until the user signs in; it never moves on by itself.
 - **One call at a time.** Ignore clicks while a call is running.
 
 ### Errors
@@ -181,7 +181,7 @@ Show the server's `error` text as it is; Knock writes it for the user. Keep what
 
 Put **Sign out** in your app's menu or settings, calling `POST /api/sign-out`. It signs the browser out of your app only; the user's other apps stay signed in.
 
-- Don't clear the cookie: the other apps on the host use the same one. Set a cookie only if Knock's answer has a `token`.
+- Don't clear the cookie: the other apps on the host use the same one.
 - If the app has its own login too, end that session as well: one **Sign out** button ends both.
 - Forget any remembered yes, then reload the page. It now shows the login.
 - A `401` from `/signout` means the browser was already signed out. Treat it as done.

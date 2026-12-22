@@ -2,7 +2,7 @@
 
 Easy login for all the apps in your home lab. You don't have to remember a login for each one: your own bot sends you a one-time code on Telegram, Matrix or ntfy, you type it in, and you are in. Your apps stay locked to everyone else.
 
-Sign in once and your other Knock apps on the same host open too. Sign out of one and the others stay signed in.
+Each app shows its own login page until you choose **Sign in with Knock**. After the first code, that one click is enough in your other apps on the same host. Sign out of one and the others stay signed in.
 
 **[Website](https://craftpip.github.io/knock/)** · [Install](#install) · [Protocol](PROTOCOL.md) · [Login page guide](LOGIN.md)
 
@@ -50,7 +50,7 @@ If the app already has a login, Knock is added **next to it as another option**,
    `Set-Cookie: <cookie>=<token>; Path=/; Max-Age=<max_age>; HttpOnly; SameSite=Strict`
 4. Refuse changes whose `Origin` is not your own: pages on other ports send the same cookie.
 
-Browsers share cookies between ports of one host, so signing in to one app at `192.168.1.10` signs in to all of them. An app on another host or name can use Knock too, but gets its own sign-in.
+Browsers share cookies between ports of one host, so after a code for one app at `192.168.1.10`, Knock knows the browser in all of them. Each still waits for “Sign in with Knock”; then it opens without a new code. An app with a login page of its own asks for a code. An app on another host or name can use Knock too, but gets its own sign-in.
 
 Example: [Termy](https://github.com/craftpip/termy), in `auth.js` and `ui/signin.js`.
 
@@ -64,7 +64,7 @@ Example: [Termy](https://github.com/craftpip/termy), in `auth.js` and `ui/signin
 | `apps` | Registered apps, with a hash of each key |
 | `addresses` | For each app, where you open it in the browser. Only these may show the login frame. |
 | `ui` | `host` and `port` of Knock's own page and the login frame; `url` too if browsers reach it through another address, such as a reverse proxy |
-| `trust` | Other sign-ins to accept: name → address that answers 200 only to signed-in browsers |
+| `trust` | Other sign-ins to accept instead of a code when you press “Sign in with Knock”: name → address that answers 200 only to signed-in browsers |
 | `message` | What the bot sends: any text with `{code}` in it, and `{app}` or `{minutes}` if you like. Without `{code}`, Knock uses its own text. |
 | `days` | A browser is signed out after this long without use, and after 90 days in any case |
 | `host` | Where Knock listens: `127.0.0.1`, only for apps on the same machine. Apps on other machines or in containers use the address under `ui` instead. Calls are plain HTTP. |

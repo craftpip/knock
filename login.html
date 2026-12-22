@@ -52,7 +52,6 @@ const framed = location.pathname === "/login", app = framed ? query.get("app") :
 const memory = "knock-request:" + (app || ""), who = framed ? { app, origin } : {};
 let fresh = false;   // no messenger yet: the owner comes with the code that “knock setup” showed
 let state = "start", sent = null, busy = false, wait = 0;
-let anyway = false; try { anyway = Date.now() - sessionStorage.getItem(memory + ":in") < 60000; } catch {}
 const tell = data => parent.postMessage(data, origin);
 
 const text = (id, to) => { if ($(id).textContent !== to) $(id).textContent = to; };   // or screen readers repeat it
@@ -94,9 +93,7 @@ async function send() {
   const from = state; state = from === "expired" ? "expired" : "start"; busy = true; show();
   try {
     const channel = document.querySelector("[name=channel]:checked")?.value;
-    const j = await post("/api/send", { ...(channel && { channel }), ...(anyway && { anyway }) });
-    // No code needed: the app only has to load again. If it still asks, the next try sends one.
-    if (j.signed_in) { anyway = true; try { sessionStorage.setItem(memory + ":in", Date.now()); } catch {} busy = false; go("start"); return tell({ knock: "signed-in" }); }
+    const j = await post("/api/send", channel ? { channel } : {});
     sent = { request: j.request, channel: j.channel, seconds: j.seconds, until: Date.now() + j.seconds * 1000 };
     wait = Date.now() + 20000; save(); busy = false; go("sent");
   } catch (e) { busy = false; go(from === "sent" && !sent ? "start" : from, e.message); }
@@ -126,7 +123,15 @@ setInterval(() => {
   if (state === "sent" && !busy && Date.now() > sent.until) { sent = null; save(); go("expired"); }
   else if (wait && !busy) { if (Date.now() > wait) wait = 0; show($("error").textContent); }
 }, 1000);
-if (framed) tell({ knock: "ready" });
+/* Pressing “Sign in with Knock” is enough if Knock knows this browser. If the app still asks after that, use a code. */
+async function enter() {
+  const key = memory + ":in";
+  try {
+    if (Date.now() - sessionStorage.getItem(key) > 60000 && (await post("/api/enter", {})).signed_in) { sessionStorage.setItem(key, Date.now()); return tell({ knock: "signed-in" }); }
+  } catch {}
+  tell({ knock: "ready" });
+}
+if (framed) enter();
 try { sent = JSON.parse(sessionStorage.getItem(memory)); } catch {}
 if (sent && sent.until > Date.now()) { wait = sent.until - sent.seconds * 1000 + 20000; go("sent"); } else { sent = null; show(); $("go").focus(); }
 fetch("/api/channels").then(r => r.json()).then(({ channels }) => {

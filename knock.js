@@ -56,7 +56,7 @@
       return remember(Date.now());   // phones often reload a page while the user is in the chat app
     }
     if (e.data?.knock === "close") return close();
-    if (e.data?.knock === "signed-in") { remember(); return location.reload(); }   // already in: no code was sent
+    if (e.data?.knock === "signed-in") { remember(); return location.reload(); }   // Knock knows this browser: no code needed
     if (e.data?.knock !== "grant") return;
     let error = `${app} could not finish the sign-in. Try again.`;
     try {

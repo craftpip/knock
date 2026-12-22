@@ -73,14 +73,16 @@ class Test(unittest.TestCase):
 
     def verify(self, code, request="", **kw): return call("/verify", {**AGENT, "request": request, "code": code}, **kw)
 
-    def test_sign_in_counts_for_every_app(self):
+    def test_each_app_waits_for_its_own_sign_in(self):
         self.assertEqual(call("/check")[0], 401)
         request, code = self.ask()
         self.assertEqual(BOX.read_text(), f"Knock knock! Your first code is {code}")
         self.assertEqual(self.verify(code, request, key="second")[0], 401)  # only for the app that asked
         status, j = self.verify(code, request)
         self.assertEqual(status, 200); cookie = f"{j['cookie']}={j['token']}"
-        self.assertEqual(call("/check", cookie=cookie)[0], 200); self.assertEqual(call("/check", cookie=cookie, key="second")[0], 200)
+        self.assertEqual(call("/check", cookie=cookie)[0], 200)
+        self.assertEqual(call("/check", cookie=cookie, key="second")[0], 401)  # nobody chose Knock there
+        self.assertTrue(self.press("second", cookie)[0]); self.assertEqual(call("/check", cookie=cookie, key="second")[0], 200)
         self.assertEqual(self.verify(code, request)[0], 401)  # works once
         self.assertNotIn(j["token"], knock.STATE.read_text())
         self.assertEqual(call("/signout", {}, cookie)[0], 200); self.assertEqual(call("/check", cookie=cookie)[0], 401)
@@ -132,12 +134,12 @@ class Test(unittest.TestCase):
         self.assertEqual([after(d) for d in (1.5, 3, 4.5, 6.6)], [200, 200, 200, 401])
 
     def test_trust_never_hears_the_server_itself(self):
-        seen = []
+        seen, guest = [], knock.new_session("x", "-", "first", guest=True)
         def get(h):
             seen.append(h.headers["X-Forwarded-For"]); h.send_response(401); h.send_header("Content-Length", "0"); h.end_headers()
         with unittest.mock.patch.object(Other, "do_GET", get):
             for a in ("127.0.0.1", "::1", "::ffff:127.0.0.1", "0.0.0.0", "nonsense", "10.0.0.9"):
-                call("/check", cookie="a=b", **{"X-Forwarded-For": a})
+                call("/check", cookie=f"a=b; knock={guest}", **{"X-Forwarded-For": a})
         self.assertEqual(seen, ["192.0.2.1"] * 5 + ["10.0.0.9"])
 
     def test_expiry_and_limits(self):
@@ -156,9 +158,17 @@ class Test(unittest.TestCase):
         self.assertEqual(status, 200); self.assertEqual(call("/check", cookie="knock=" + j["token"])[0], 200)
         self.assertEqual(self.verify(out)[0], 401)
 
+    def press(self, app, cookie=""):
+        """Press “Sign in with Knock” in an app. Whether Knock knew the browser, and the cookie it set."""
+        knock.set_addresses(app, [self.APP]); status, j, h = page("/api/enter", {"app": app, "origin": self.APP}, cookie)
+        self.assertEqual(status, 200, j); return j["signed_in"], (h["Set-Cookie"] or "").split(";")[0]
+
     def test_trust(self):
-        self.assertEqual(call("/check", cookie="panel=no")[0], 401)
-        self.assertEqual(call("/check", cookie="panel=yes")[1]["by"], "Panel")
+        self.assertFalse(self.press("first", "panel=no")[0]); self.assertEqual(call("/check", cookie="panel=yes")[0], 401)  # not without a press
+        known, cookie = self.press("first", "panel=yes"); self.assertTrue(known); both = f"panel=yes; {cookie}"
+        self.assertEqual(call("/check", cookie=both)[1]["by"], "Panel"); self.assertEqual(call("/check", cookie=both, key="second")[0], 401)
+        self.assertEqual(call("/check", cookie=cookie)[0], 401)  # only while the panel says so
+        self.assertEqual(self.press("second", both), (True, "")); self.assertEqual(call("/check", cookie=both, key="second")[0], 200)
 
     def test_own_message(self):
         for text, want in (("{app}: {code} ({minutes} min) {x}", "first: 012345 (2 min) {x}"), ("no code here", "Knock knock! Your first code is 012345"), (5, "Knock knock! Your first code is 012345")):
@@ -166,15 +176,10 @@ class Test(unittest.TestCase):
             self.assertEqual(knock.code_message("first", "012345"), want)
 
     def test_sign_out_beats_trust(self):
-        request, code = self.ask(); both = f"panel=yes; knock={self.verify(code, request)[1]['token']}"
-        self.assertNotIn("token", call("/signout", {}, both)[1])
-        self.assertEqual(call("/check", cookie=both)[0], 401); self.assertEqual(call("/check", cookie=both, key="second")[1]["by"], "code")
-        # without a code session the app gets a cookie to set, which says only that the browser left
-        status, j = call("/signout", {}, "panel=yes"); self.assertEqual(status, 200)
-        left = f"panel=yes; {j['cookie']}={j['token']}"
-        self.assertEqual(call("/check", cookie=left)[0], 401); self.assertEqual(call("/check", cookie=left, key="second")[1]["by"], "Panel")
-        self.assertEqual(call("/check", cookie=f"knock={j['token']}", key="second")[0], 401)
-        self.assertNotIn("token", call("/signout", {}, left, key="second")[1]); self.assertEqual(call("/check", cookie=left, key="second")[0], 401)
+        both = f"panel=yes; {self.press('first', 'panel=yes')[1]}"; self.press("second", both)
+        self.assertEqual(call("/signout", {}, both)[0], 200); self.assertEqual(call("/check", cookie=both)[0], 401)
+        self.assertFalse(self.press("first", both)[0])  # it takes a code now
+        self.assertEqual(call("/check", cookie=both, key="second")[0], 200)
 
     def test_old_session(self):
         token = knock.new_session("x", "y")
@@ -236,19 +241,31 @@ class Test(unittest.TestCase):
         self.assertEqual(status, 200); self.assertEqual(list(j), ["grant"]); self.assertNotIn("Set-Cookie", headers)
         self.assertEqual(call("/verify", j, key="second")[0], 401)  # only for the app it was made for
         status, got = call("/verify", j); self.assertEqual(status, 200)
-        self.assertEqual(call("/check", cookie=f"knock={got['token']}", key="second")[1]["device"], "Chrome on Android")
+        self.assertEqual(call("/check", cookie=f"knock={got['token']}")[1]["device"], "Chrome on Android")
         self.assertEqual(call("/verify", j)[0], 401)  # once
         knock.Handler.codes = knock.Codes(); j = self.frame()[1]
         with unittest.mock.patch.object(knock.time, "time", return_value=time.time() + knock.GRANT_SECONDS + 1): self.assertEqual(call("/verify", j)[0], 401)
 
-    def test_no_code_when_already_signed_in(self):
-        got = call("/verify", self.frame()[1])[1]; mine = f"knock={got['token']}"; who = {"app": "first", "origin": self.APP}
-        def send(cookie, **more):
-            knock.Handler.codes = knock.Codes(); BOX.write_text(""); j = page("/api/send", {**who, **more}, cookie)[1]
-            self.assertEqual("signed_in" in j, not BOX.read_text()); return "signed_in" in j
-        self.assertTrue(send(mine)); self.assertFalse(send(mine, anyway=True)); self.assertFalse(send("")); self.assertFalse(send("knock=wrong"))
-        self.assertEqual(call("/signout", {}, mine)[0], 200); self.assertFalse(send(mine))  # signed out of this app
-        self.assertFalse(send(self.owner().replace("knock-manage=", "knock=")))
+    def test_one_press_when_knock_knows_the_browser(self):
+        mine = f"knock={call('/verify', self.frame()[1])[1]['token']}"; BOX.write_text("")
+        for cookie, known in ((mine, True), ("", False), ("knock=wrong", False), (self.owner().replace("knock-manage=", "knock="), False)):
+            self.assertEqual(self.press("second", cookie)[0], known)
+        self.assertEqual(call("/signout", {}, mine)[0], 200); self.assertFalse(self.press("first", mine)[0])
+        self.assertEqual(page("/api/enter", {"app": "first", "origin": "http://10.0.0.6:1"}, mine)[0], 403)
+        self.assertEqual(page("/api/enter", {"app": "second", "origin": self.APP}, mine, origin=self.APP)[0], 403)  # an app can't press for the user
+        self.assertEqual(page("/api/enter", {}, mine)[1], {"signed_in": False})
+
+    def test_a_new_code_keeps_the_other_apps(self):
+        old = f"knock={call('/verify', self.frame()[1])[1]['token']}"; self.press("second", old); call("/signout", {}, old)
+        for frame in (True, False):
+            knock.Handler.codes = knock.Codes(); who = {"app": "first", "origin": self.APP}
+            if frame:
+                j = page("/api/send", who)[1]; code = re.search(r"\b\d{6}\b", BOX.read_text()).group()
+                got = call("/verify", page("/api/verify", {**who, "request": j["request"], "code": code}, old)[1])[1]
+            else: request, code = self.ask(); got = self.verify(code, request, cookie=old)[1]
+            new = f"knock={got['token']}"
+            for key in ("good", "second"): self.assertEqual(call("/check", cookie=new, key=key)[0], 200); self.assertEqual(call("/check", cookie=old, key=key)[0], 401)
+            old = new; call("/signout", {}, old)
 
     def test_frame_only_for_registered_addresses(self):
         path = "/login?app={}&origin={}"
@@ -377,7 +394,7 @@ class Test(unittest.TestCase):
         request, code = self.ask(); cookie = f"knock={self.verify(code, request)[1]['token']}"; mine = self.owner()
         def seen(): return next((b["app"], b["apps"]) for b in page("/api/state", cookie=mine)[1]["browsers"] if not b["manage"])
         self.assertEqual(seen(), ("first", ["first"]))
-        call("/check", cookie=cookie, key="second"); self.assertEqual(seen(), ("first", ["first", "second"]))
+        self.press("second", cookie); self.assertEqual(seen(), ("first", ["first", "second"]))
         before = knock.STATE.stat().st_mtime_ns; call("/check", cookie=cookie, key="second"); self.assertEqual(knock.STATE.stat().st_mtime_ns, before)
         call("/signout", {}, cookie); self.assertEqual(seen(), ("first", ["second"]))
 

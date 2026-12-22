@@ -116,7 +116,7 @@ const ago = s => { const m = (Date.now() / 1000 - s) / 60; return m < 70 ? "in t
 const day = s => { const d = new Date(s * 1000), t = new Date(), y = new Date(); y.setDate(y.getDate() - 1); return d.toDateString() === t.toDateString() ? "Today" : d.toDateString() === y.toDateString() ? "Yesterday" : d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }); };
 
 const SAY = {
-  in: e => [`Signed in to ${e.app}`, `${e.device} · ${e.address}${e.spare ? " · with a spare code" : ""}`],
+  in: e => [`Signed in to ${e.app}`, `${e.device} · ${e.address}${e.spare ? " · with a spare code" : e.known ? " · no new code needed" : ""}`],
   wrong: e => [`Wrong code for ${e.app}`, `${e.device} · ${e.address}`],
   sent: e => [`Code sent for ${e.app}`, `through ${e.channel}`],
   failed: e => [`Code for ${e.app} could not be sent`, `through ${e.channel}`],
@@ -179,7 +179,7 @@ const VIEWS = {
         field("Address through a proxy", "Only if browsers reach Knock another way, such as https://knock.home. Otherwise leave it empty.", h("input", { name: "url", value: state.ui.url, autocomplete: "off", inputMode: "url" }))], "Save address",
         async d => { const { url } = await call("/api/address", { ...d, port: Number(d.port) }); if (url === location.origin) { await load(); return toast("Saved"); }
           box("The address is saved", [h("p", {}, "Open Knock here from now on. It may ask for a new code. If it doesn’t open, run ", h("code", {}, "knock setup"), " on the server."), h("p", {}, h("a", { href: url }, url))]); }),
-      h("h2", {}, "Other logins Knock accepts"), h("p", {}, "Do you have a panel with a login of its own on the same host? Whoever is signed in there gets into your Knock apps without a code."),
+      h("h2", {}, "Other logins Knock accepts"), h("p", {}, "Do you have a panel with a login of its own on the same host? Whoever is signed in there needs no code: pressing “Sign in with Knock” in an app is enough."),
       state.trust.length > 0 && h("div", { className: "list" }, state.trust.map(t => row(t.name, h("small", {}, t.url),
         b("Remove", () => sure(`Stop accepting ${t.name}?`, "Browsers signed in only there need a code for your apps.", "Remove", x => run(x, "/api/trust-remove", { name: t.name }, `${t.name} removed`)), "b bad")))),
       form([field("Name", "", h("input", { name: "name", required: true, maxLength: 30, autocomplete: "off" })),

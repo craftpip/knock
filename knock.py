@@ -195,9 +195,28 @@ def used(token, s, app):
                 data["sessions"][digest(token)].setdefault("apps", {})[app] = now
 
 
-def new_session(device, address, **more):
+def enter(token, app):
+    """The user chose Knock's login in this app. True if the browser was not in it yet."""
+    with editing() as data:
+        apps = data["sessions"].get(digest(token), {}).setdefault("apps", {})
+        new = app not in apps
+        apps[app] = time.time()
+    return new
+
+
+def new_session(device, address, app=None, old=None, **more):
+    """A session for this app. The browser has one cookie for all apps, so what it was signed in to before, under
+    the key old, moves along."""
     token, now = secrets.token_urlsafe(32), time.time()
     with editing() as data:
+        before = data["sessions"].get(old)
+        if app:
+            more = {"app": app, "apps": {app: now}, **more}
+            if before and alive(before, now) and not before.get("manage"):
+                # Apps entered through another panel's login needed that login; this one doesn't vouch for them.
+                more["apps"] = {**({} if before.get("guest") else before.get("apps", {})), app: now}
+                more["out"] = [a for a in before.get("out", []) if a != app]
+                del data["sessions"][old]
         data["sessions"] = {k: s for k, s in data["sessions"].items() if alive(s, now)}
         data["sessions"][digest(token)] = {"device": device, "address": address, "created": now, "seen": now, **more}
     return token
@@ -587,11 +606,11 @@ class Grants:
     def __init__(self):
         self.lock, self.open = threading.Lock(), {}
 
-    def make(self, app, device, address):
+    def make(self, app, device, address, old):
         grant, now = secrets.token_urlsafe(32), time.time()
         with self.lock:
             self.open = {k: g for k, g in self.open.items() if g[0] > now}
-            self.open[digest(grant)] = (now + GRANT_SECONDS, app, device, address)
+            self.open[digest(grant)] = (now + GRANT_SECONDS, app, device, address, old)
         return grant
 
     def use(self, grant, app):
@@ -665,13 +684,12 @@ class Handler(BaseHTTPRequestHandler):
         s = session(self.token())
         if s and s.get("manage"):
             return None  # for the owner's page only
-        if s and app in s.get("out", []):
-            return None  # signed out here; a trusted sign-in must not let the browser straight back in
-        if s and not s.get("guest"):
+        if not s or app not in s.get("apps", {}) or app in s.get("out", []):
+            return None  # each app waits until the user chooses Knock in it, also when another app is open already
+        name = self.trusted() if s.get("guest") else "code"  # a guest is in only while the other panel says so
+        if name:
             used(self.token(), s, app)
-            return {"by": "code", "device": s["device"]}
-        name = self.trusted()
-        return {"by": name, "device": None} if name else None
+        return {"by": name, "device": s["device"] if name == "code" else None} if name else None
 
     def app(self):
         """Name of the registered app that is calling. 403, because 401 means "this browser is not signed in"."""
@@ -776,11 +794,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_code(data, app)
         if self.path == "/verify":
             if data.get("grant"):
-                device, address = self.grants.use(str(data["grant"]), app)
+                device, address, old = self.grants.use(str(data["grant"]), app)
             else:
-                device, address = self.browser(data)
+                (device, address), old = self.browser(data), digest(self.token() or "")
                 self.use_code(data, app, device, address)
-            return self.send({"token": new_session(device, address, app=app, apps={app: time.time()}), "cookie": COOKIE, "max_age": COOKIE_SECONDS})
+            return self.send({"token": new_session(device, address, app, old), "cookie": COOKIE, "max_age": COOKIE_SECONDS})
         if self.path == "/signout":
             who = self.who(app)
             if not who:
@@ -788,11 +806,8 @@ class Handler(BaseHTTPRequestHandler):
             everyone = data.get("all") is True
             gone = sign_out() if everyone else 1
             record("ended" if everyone else "out", app=app, device=who["device"] or f"signed in by {who['by']}")
-            if leave(session(self.token()) and self.token(), app) or not self.trusted():
-                return self.send({"signed_out": gone})
-            # Let in by a trusted sign-in only: this cookie remembers that the browser left this app.
-            token = new_session(f"signed in by {who['by']}", "-", guest=True, out=[app])
-            return self.send({"signed_out": gone, "token": token, "cookie": COOKIE, "max_age": COOKIE_SECONDS})
+            leave(self.token(), app)
+            return self.send({"signed_out": gone})
         raise Problem("Not found.", 404)
 
     @staticmethod
@@ -871,11 +886,23 @@ class Page(Handler):
             "ui": {"host": "127.0.0.1", "port": 8341, "url": "", **(c.get("ui") or {})}, "places": own_addresses(),
             "message": c.get("message") or MESSAGE, "days": max_age() // 86400, "port": int(c.get("port", 8340)), "max_days": MAX_DAYS}
 
-    def inside(self, app):
-        """Is this browser signed in to this app already? An app opened by a link elsewhere doesn't get the cookie
-        (SameSite=Strict) and shows its login all the same; a code would be for nothing."""
-        s = session(self.token())
-        return bool(s) and not s.get("manage") and not s.get("guest") and app not in s.get("out", [])
+    def enter(self, app, secure):
+        """The user pressed “Sign in with Knock” in this app. If Knock knows the browser, from a code in another app or
+        through a panel it trusts, that is enough. After signing out of the app it takes a code. None if it needs one."""
+        s, headers = session(self.token()), {}
+        if s and (s.get("manage") or app in s.get("out", [])):
+            return None
+        if (not s or s.get("guest")) and not self.trusted():
+            return None
+        device, address = self.browser({"agent": self.headers.get("User-Agent"), "address": self.client_address[0]})
+        if s:
+            new = enter(self.token(), app)
+        else:
+            token, new = new_session(device, address, app, guest=True), True
+            headers["Set_Cookie"] = f"{COOKIE}={token}; Path=/; Max-Age={COOKIE_SECONDS}; HttpOnly; SameSite=Strict{secure}"
+        if new:
+            record("in", app=app, device=device, address=address, known=True)
+        return headers
 
     def post(self):
         if self.path in ("/send", "/verify", "/signout"):
@@ -887,19 +914,20 @@ class Page(Handler):
             raise Problem("Only Knock's own page can do this.", 403)
         data = self.fields(raw)
         secure = "; Secure" if origin.startswith("https:") else ""
-        if self.path in ("/api/send", "/api/verify"):
+        if self.path in ("/api/send", "/api/verify", "/api/enter"):
             app, label = MANAGE, self.LABEL
             if data.get("app") is not None:
                 app, label = data["app"], None
                 self.framed(app, data.get("origin"))
+            if self.path == "/api/enter":
+                known = None if app == MANAGE else self.enter(app, secure)
+                return self.send({"signed_in": known is not None}, **(known or {}))
             if self.path == "/api/send":
-                if app != MANAGE and data.get("anyway") is not True and self.inside(app):
-                    return self.send({"signed_in": True})
                 return self.send_code(data, app, label)
             device, address = self.browser({"agent": self.headers.get("User-Agent"), "address": self.client_address[0]})
             self.use_code(data, app, device, address, label)
             if app != MANAGE:
-                return self.send({"grant": self.grants.make(app, device, address)})
+                return self.send({"grant": self.grants.make(app, device, address, digest(self.token() or ""))})
             token = new_session(device, address, manage=True)
             return self.send({"ok": True}, Set_Cookie=f"{MANAGE_COOKIE}={token}; Path=/; Max-Age={MANAGE_SECONDS}; HttpOnly; SameSite=Strict{secure}")
         if not self.owner():

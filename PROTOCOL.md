@@ -72,7 +72,7 @@ Checks a code and starts a session.
 { "request": "q1w2e3…", "code": "123456", "agent": "Mozilla/5.0 …", "address": "10.0.0.9" }
 ```
 
-`agent` is the browser's `User-Agent` and `address` its IP address. They name the browser in `knock devices`.
+`agent` is the browser's `User-Agent` and `address` its IP address. They name the browser in `knock devices`. Pass on its `Cookie` header too: the browser has one cookie for all apps, and the new one then keeps it signed in to the others.
 
 `200`:
 
@@ -96,7 +96,7 @@ The answer is the same. A grant works once, within 60 seconds, and only with the
 
 ## GET /check
 
-Is this browser signed in? Pass on its `Cookie` header, and its IP address as `X-Forwarded-For`.
+Is this browser signed in to your app? Being signed in to another app doesn't count: the user has to choose Knock in yours. Pass on its `Cookie` header, and its IP address as `X-Forwarded-For`.
 
 `200` is yes:
 
@@ -110,10 +110,9 @@ Is this browser signed in? Pass on its `Cookie` header, and its IP address as `X
 
 Signs this browser out of **your app only**; its other apps stay signed in. Pass on the browser's `Cookie` header, with `{}` as the body.
 
-`200` gives `{"signed_out": 1}`. From then on `/check` answers `401` to your app for this browser, even if a sign-in that Knock trusts would let it in, until it signs in with a new code.
+`200` gives `{"signed_out": 1}`. From then on `/check` answers `401` to your app for this browser until it signs in with a new code.
 
 - **Don't clear the cookie.** Other apps on the host use the same one.
-- If the answer also has `token`, `cookie` and `max_age`, set that cookie as after `/verify`. This happens when a trusted sign-in had let the browser in: the cookie remembers that it left.
 - `401` means the browser was already signed out of your app. Treat it as done.
 
 `{"all": true}` ends the code sessions of every browser, in every app.
@@ -131,7 +130,7 @@ The frame tells the page around it, with `postMessage` and only at that origin:
 
 - `{"knock": "grant", "grant": "…"}`: the code was right. Post the grant to your own server.
 - `{"knock": "ready"}`: the login is there. If this doesn't come, take the frame away again.
-- `{"knock": "signed-in"}`: this browser is signed in to your app already, so no code was sent. Reload the page. This happens when a link in another app or site opened yours: the browser then holds the cookie back once.
+- `{"knock": "signed-in"}`: Knock knows this browser, from another app or because it was in yours already, so it needs no code. Reload the page: `/check` now says yes.
 - `{"knock": "close"}`: the user closed it.
 
 Check `event.origin` and `event.source`. Answer `{"knock": "error", "error": "text"}` to show an error in the frame.
