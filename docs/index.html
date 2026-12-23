@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Knock: one login for your home lab</title>
-<meta name="description" content="One login for every app in your home lab. Your own bot messages you a one-time code, so there are no passwords to remember.">
-<meta property="og:title" content="Knock"><meta property="og:description" content="One login for every app in your home lab, with one-time codes from your own bot.">
+<meta name="description" content="Stop remembering passwords for your home lab. Knock is one login for all your self-hosted apps: your own bot, such as Hermes or OpenClaw, sends you a one-time code.">
+<meta property="og:title" content="Knock"><meta property="og:description" content="Stop remembering passwords for your home lab. One login for all your self-hosted apps, with a one-time code from your own bot.">
 <meta property="og:image" content="https://craftpip.github.io/knock/og.png"><meta property="og:url" content="https://craftpip.github.io/knock/"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg">
 <style>
@@ -29,15 +29,22 @@ figure{margin:0}figcaption{margin-top:20px;color:var(--soft);font-size:15px;text
 pre{margin:26px 0 0;padding:24px 28px;overflow-x:auto;border-radius:30px;background:var(--pale);font:15px/1.9 ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}pre.wrap{white-space:pre-wrap;overflow-wrap:anywhere}code{font:600 .92em ui-monospace,Menlo,Consolas,monospace}
 dl{margin:30px 0 0}dl div{padding:18px 0;border-top:3px solid var(--ink)}dt{font-size:21px;font-weight:800;letter-spacing:-.03em}dd{margin:2px 0 0;color:var(--soft);max-width:46ch}.steps{display:grid;gap:64px}.steps h2{display:flex;gap:16px;align-items:center;font-size:clamp(27px,3.1vw,40px)}.steps h2 i{flex:none;display:grid;place-items:center;width:46px;height:74px;border-radius:23px;background:var(--ink);color:var(--paper);font-size:27px;font-style:normal;letter-spacing:0}.show{display:grid;align-items:center;margin-top:28px}.steps .win{width:100%;max-width:470px}.show b{display:block;margin:0 0 8px 28px;font-size:15px}.msg{width:fit-content;padding:24px 32px;border-radius:38px 38px 38px 8px;background:var(--ink);color:var(--paper);font-size:clamp(18px,1.5vw,20px);line-height:1.4;font-weight:600}
 
+/* why, protocol */
+.many{display:grid;gap:12px}.many p{display:flex;justify-content:space-between;gap:16px;align-items:center;max-width:none;padding:15px 28px;border-radius:99px;background:var(--pale);color:var(--ink)}.many span{color:var(--soft)}.many .one{margin-top:14px;padding:20px 28px;background:var(--ink);color:var(--paper)}.many .one span{color:inherit;font-weight:800;font-size:24px;line-height:1;letter-spacing:.08em}
+table{width:100%;margin-top:34px;border-collapse:collapse;text-align:left}th,td{padding:18px 24px 18px 0;border-top:3px solid var(--ink);vertical-align:top}thead th{border:0;padding-top:0;color:var(--soft);font-size:15px;font-weight:600}tbody th{width:32%;font-size:19px;line-height:1.4;font-weight:800;letter-spacing:-.03em}td{width:34%;color:var(--soft)}td:last-child{color:var(--ink);font-weight:600}
+
 .dark{background:var(--ink);color:var(--paper);padding:110px 0}.dark p{color:#c9c9c9}.dark pre{background:#222;color:#fff}.dark pre i{color:#ababab;font-style:normal}.facts{display:grid;gap:34px;margin-top:64px}.dark :focus-visible{outline-color:#fff}
 footer.in{padding-top:36px;padding-bottom:48px;color:var(--soft)}
 :focus-visible{outline:3px solid var(--ink);outline-offset:4px}
 figcaption,#say,.msg{text-wrap:balance}
-@media(max-width:619px){.wide{display:none}body{font-size:16px}nav{padding:14px 0}nav img{height:36px}nav a{padding:10px}nav a:last-child{margin-right:-10px}
+@media(max-width:879px){.wide{display:none}}
+@media(max-width:619px){body{font-size:16px}nav{padding:14px 0}nav img{height:36px}nav a{padding:10px}nav a:last-child{margin-right:-10px}
 h1{font-size:clamp(36px,11vw,46px);line-height:1}h2{font-size:30px}.lead{margin-top:16px;font-size:17px}h2+p{margin-top:12px}.two{gap:34px}.hero{padding:22px 0 64px}section{padding-bottom:76px}
 .acts{flex-wrap:nowrap;gap:10px;margin-top:22px}.go{flex:1;min-height:52px;padding:11px 0;font-size:15px;text-align:center}
 .demo{gap:16px}.cells{gap:7px}.cells i{height:84px;font-size:27px}.try{font-size:15px}.then{font-size:17px}
 .win{box-shadow:0 10px 26px #00000024}.site{padding:26px 18px}.card{padding:22px 20px}.top{padding:9px 12px}.steps{gap:48px}.steps h2{gap:12px;font-size:26px}.steps h2 i{width:36px;height:56px;border-radius:18px;font-size:21px}.show{margin-top:20px}.show b{margin-left:20px}.msg{padding:18px 22px;border-radius:28px 28px 28px 7px;font-size:17px}
+.many{gap:8px}.many p{padding:11px 20px}.many .one{margin-top:8px;padding:16px 20px}
+table{margin-top:22px;font-size:15px}thead th:first-child{display:none}thead tr,tbody tr{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}tbody tr{padding:13px 0;border-top:2px solid var(--ink)}th,td{border:0;padding:0}thead th{padding-bottom:10px;font-size:14px}tbody th{grid-column:1/-1;width:auto;margin-bottom:4px;font-size:17px}td{width:auto}
 dl{margin-top:22px}dl div{padding:13px 0;border-top-width:2px}dt{font-size:18px}
 pre{margin-top:18px;padding:18px;border-radius:22px;font-size:12.5px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}pre i{display:none}
 .dark{padding:64px 0}.facts{gap:22px;margin-top:40px}.facts h3{font-size:18px;margin-bottom:2px}footer.in{padding-top:26px;padding-bottom:34px;font-size:14px}}
@@ -48,23 +55,39 @@ pre{margin-top:18px;padding:18px;border-radius:22px;font-size:12.5px;line-height
 </head>
 <body>
 <div class="in">
-<nav><a href="./"><img src="logo.svg" alt="knock"></a><a href="#messengers" class="wide">Messengers</a><a href="#install">Install</a><a href="https://github.com/craftpip/knock">GitHub</a></nav>
+<nav><a href="./"><img src="logo.svg" alt="knock"></a><a href="#why" class="wide">Why Knock</a><a href="#protocol" class="wide">How it works</a><a href="#messengers" class="wide">Messengers</a><a href="#install">Install</a><a href="https://github.com/craftpip/knock">GitHub</a></nav>
 <main>
 <div class="two hero">
-  <div><h1>Your bot sends you an OTP to log in</h1><p class="lead">Knock gives every app in your home lab the same login. Your own bot messages you a one-time code on Telegram, Matrix or ntfy. Type it in, and there’s no password to remember.</p><div class="acts"><a class="go" href="#install">Install Knock</a><a class="go" href="https://github.com/craftpip/knock">View the code</a></div></div>
+  <div><h1>Stop remembering passwords for your home lab</h1><p class="lead">Knock is one login for all your self-hosted apps. Press “Sign in with Knock”, and your own bot, such as Hermes or OpenClaw, sends you a one-time code. Type it in and you’re in.</p><div class="acts"><a class="go" href="#install">Install Knock</a><a class="go" href="https://github.com/craftpip/knock">View the code</a></div></div>
   <div class="demo"><div class="cells" id="cells" aria-hidden="true"><i class="on">4</i><i class="on">8</i><i class="on">2</i><i class="on">9</i><i class="on">1</i><i class="on">3</i></div><p id="say" role="status">Your bot: “Knock knock! Your Photos code is 482913”</p><button class="try" id="try">Try it: send a new code</button></div>
 </div>
+<section class="two" id="why">
+  <div><h2>Why we made Knock</h2><p>Run a home lab and you soon have a dozen panels: photos, media, backups, downloads. Each wants its own password, and nobody remembers them all.</p><p style="margin-top:16px">With Knock, your apps stay locked but share one login. There’s no account to create and no password: a bot you already chat with sends you a code.</p></div>
+  <div class="many" role="img" aria-label="Photos, Media, Backups and Downloads each ask for a password. With Knock there is one code from your bot."><p><b>Photos</b><span>••••••••</span></p><p><b>Media</b><span>••••••••••</span></p><p><b>Backups</b><span>•••••••</span></p><p><b>Downloads</b><span>forgot it</span></p><p class="one"><b>All of them</b><span>482913</span></p></div>
+</section>
 <section class="steps" aria-label="The two steps">
-  <div><h2><i>1</i>You request a code</h2><p>Press the button on your app’s login page.</p><div class="show"><div class="win" role="img" aria-label="The Send me a code button on the login page of the Photos app"><div class="top"><i></i><i></i><i></i><span>photos.home</span></div><div class="site"><div class="card"><em class="new">Send me a code</em></div></div></div></div></div>
+  <div><h2><i>1</i>You request a code</h2><p>Press “Sign in with Knock” on your app’s login page and ask for a code.</p><div class="show"><div class="win" role="img" aria-label="The Sign in with Knock button on the login page of the Photos app"><div class="top"><i></i><i></i><i></i><span>photos.home</span></div><div class="site"><div class="card"><em class="new">Sign in with Knock</em></div></div></div></div></div>
   <div><h2><i>2</i>You get the code</h2><p>Your bot sends it to you on Telegram, Matrix, ntfy or <a href="#messengers">another messenger</a>.</p><div class="show"><div><b>Your bot</b><div class="msg">Knock knock! Your Photos code is 482913</div></div></div></div>
 <p class="then">Type it in and you’re logged in. The code works once, for 2 minutes. In your other apps on the same host, pressing “Sign in with Knock” is then enough.</p>
+</section>
+<section id="protocol">
+  <h2>It works like “Sign in with Google”</h2><p style="max-width:62ch">Google’s button uses a standard called OAuth. Knock follows the same steps, but it runs on your own machine, and a code from your bot takes the place of a Google account.</p>
+  <table><thead><tr><th scope="col">Step</th><th scope="col">Sign in with Google</th><th scope="col">Sign in with Knock</th></tr></thead><tbody>
+  <tr><th scope="row">You press the button</th><td>Google’s login opens</td><td>Knock’s login opens</td></tr>
+  <tr><th scope="row">You show it’s you</th><td>With your Google account</td><td>With a code from your bot</td></tr>
+  <tr><th scope="row">The app gets a pass</th><td>An authorization code that works once</td><td>A grant that works once, within 60 seconds</td></tr>
+  <tr><th scope="row">The app’s server trades it in</th><td>With the app’s client secret</td><td>With the app’s own key</td></tr>
+  <tr><th scope="row">Other sites can’t use it</th><td>Only registered addresses get the code</td><td>Only registered addresses can open the login</td></tr>
+  <tr><th scope="row">You open your next app</th><td>One click, while you’re signed in to Google</td><td>One click, for apps on the same host</td></tr>
+  <tr><th scope="row">Who runs it</th><td>Google</td><td>You, on your own machine</td></tr></tbody></table>
+  <p style="max-width:62ch;margin-top:26px">Knock has its own small <a href="https://github.com/craftpip/knock/blob/main/PROTOCOL.md">protocol</a>, modelled on OAuth’s authorization code flow. It isn’t OAuth itself, so it won’t work in an app’s existing OAuth settings.</p>
 </section>
 <section class="two">
   <div><h2>It stays next to the login you already have</h2><p>Knock adds one more button to your app’s login page. The existing login stays, and still works if Knock is down. An app needs five HTTP calls to support it, so it suits apps you write or can change.</p>
   <pre class="wrap" tabindex="0">Add Knock to this app as an extra login option, next to the existing login. Follow https://github.com/craftpip/knock/blob/main/LOGIN.md</pre><p style="margin-top:16px">Paste that to your coding agent, or read the <a href="https://github.com/craftpip/knock/blob/main/PROTOCOL.md">protocol</a> and the <a href="https://github.com/craftpip/knock/blob/main/LOGIN.md">login page guide</a>.</p></div>
-  <figure><div class="win" role="img" aria-label="A browser window showing the login page of an app called Photos: username, password and a Log in button, and below them the new button Send me a code"><div class="top"><i></i><i></i><i></i><span>photos.home</span></div>
-  <div class="site"><div class="card"><b>Photos</b><span>Username</span><span>Password</span><em>Log in</em><small>or</small><em class="new">Send me a code</em></div></div></div>
-  <figcaption>Your app, with one new button: “Send me a code”</figcaption></figure>
+  <figure><div class="win" role="img" aria-label="A browser window showing the login page of an app called Photos: username, password and a Log in button, and below them the new button Sign in with Knock"><div class="top"><i></i><i></i><i></i><span>photos.home</span></div>
+  <div class="site"><div class="card"><b>Photos</b><span>Username</span><span>Password</span><em>Log in</em><small>or</small><em class="new">Sign in with Knock</em></div></div></div>
+  <figcaption>Your app, with one new button: “Sign in with Knock”</figcaption></figure>
 </section>
 <section class="two" id="messengers">
   <div><h2>Where your OTP arrives</h2><p>In the messenger you choose. These work with Knock, and this is what each one needs:</p><dl><div><dt>Telegram</dt><dd>A bot’s token and your chat ID.</dd></div><div><dt>Matrix</dt><dd>A homeserver, an access token for the sending account, and a room ID.</dd></div><div><dt>ntfy</dt><dd>A topic, on ntfy.sh or your own server.</dd></div><div><dt>Anything else</dt><dd>Any command that can send a message, such as your own bot’s script. It gets the text on stdin.</dd></div></dl></div>
